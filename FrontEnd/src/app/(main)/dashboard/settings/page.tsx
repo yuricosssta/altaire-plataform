@@ -647,6 +647,16 @@ export default function GeneralSettingsPage() {
               <span>Identidade & Timbrado</span>
             </button>
 
+            {process.env.NODE_ENV === "development" ? (
+              <Link
+                href="/dashboard/configuracoes/agentes"
+                prefetch={false}
+                className="inline-flex min-h-[2.625rem] items-center gap-2 rounded-la-md border border-la-border-gold/55 bg-la-gold-faint px-4 py-2 font-la-sans text-xs font-semibold text-la-gold-light transition-colors hover:border-la-gold hover:bg-la-gold hover:text-la-text-inverse focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-la-gold"
+              >
+                <span>Agentes</span>
+              </Link>
+            ) : null}
+
             <button
               type="button"
               onClick={handleLogout}

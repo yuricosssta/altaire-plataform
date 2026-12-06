@@ -26,7 +26,7 @@ const initialState: CompanyState = {
 
 export const fetchMyCompanies = createAsyncThunk(
   'companies/fetchMyCompanies',
-  async (_, { getState, rejectWithValue }) => {
+  async (_options: { bootstrap: true } | void, { getState, rejectWithValue }) => {
     try {
       const state = getState() as RootState;
       if (!state.auth.token) {
@@ -36,6 +36,11 @@ export const fetchMyCompanies = createAsyncThunk(
     } catch (err: any) {
       return rejectWithValue(err);
     }
+  },
+  {
+    // Automatic startup callers share the same request. Explicit refresh still fetches.
+    condition: (options, { getState }) =>
+      !options?.bootstrap || (getState() as RootState).companies.status === 'idle',
   },
 );
 

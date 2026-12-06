@@ -1,7 +1,7 @@
 // FrontEnd/src/components/layout/Header.tsx
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type Ref } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { AnimatePresence, motion } from "motion/react";
@@ -147,6 +147,13 @@ function resolveBreadcrumbs(pathname: string): readonly BreadcrumbSegment[] {
     ];
   }
 
+  if (pathname === "/dashboard/configuracoes/agentes") {
+    return [
+      { label: "Configurações", href: "/dashboard/configuracoes" },
+      { label: "Agentes" },
+    ];
+  }
+
   if (
     pathname.startsWith("/dashboard/configuracoes") ||
     pathname.startsWith("/dashboard/settings")
@@ -172,11 +179,49 @@ export function Header({
   const pathname = usePathname() || "/dashboard";
   const router = useRouter();
 
+  return (
+    <HeaderView
+      onOpenMobileMenu={onOpenMobileMenu}
+      workspaceName={workspaceName}
+      userFullName={userFullName}
+      autosaveStatus={autosaveStatus}
+      breadcrumbs={resolveBreadcrumbs(pathname)}
+      onQuickCreate={(href) => router.push(href)}
+      accountHref="/dashboard/configuracoes"
+    />
+  );
+}
+
+export function HeaderView({
+  onOpenMobileMenu,
+  workspaceName,
+  userFullName,
+  autosaveStatus,
+  breadcrumbs,
+  onQuickCreate,
+  accountHref,
+  menuTriggerRef,
+}: HeaderProps & {
+  readonly breadcrumbs: readonly BreadcrumbSegment[];
+  readonly onQuickCreate?: (href: string) => void;
+  readonly accountHref?: string;
+  readonly menuTriggerRef?: Ref<HTMLButtonElement>;
+}) {
   const [isCreateMenuOpen, setIsCreateMenuOpen] = useState<boolean>(false);
   const createMenuRef = useRef<HTMLDivElement>(null);
 
-  const breadcrumbs = resolveBreadcrumbs(pathname);
-  const userInitial = userFullName.trim().charAt(0).toUpperCase() || "R";
+  const userInitial = userFullName?.trim().charAt(0).toUpperCase() || "R";
+  const accountClass = "flex items-center gap-2.5 rounded-la-full border border-white/12 bg-white/[0.03] py-1 pr-3 pl-1.5";
+  const account = (
+    <>
+      <span className="inline-flex h-7 w-7 items-center justify-center rounded-la-full bg-la-gold font-la-mono text-[0.75rem] font-bold text-la-text-inverse">
+        {userInitial}
+      </span>
+      <span className="hidden max-w-[9rem] truncate font-la-sans text-[0.8125rem] font-medium text-la-text-primary sm:inline">
+        {workspaceName}
+      </span>
+    </>
+  );
 
   useEffect(() => {
     const handleClickOutside = (event: MouseEvent) => {
@@ -205,6 +250,7 @@ export function Header({
       {/* LADO ESQUERDO: Gatilho Mobile + Breadcrumbs Contextuais */}
       <div className="flex min-w-0 items-center gap-3">
         <button
+          ref={menuTriggerRef}
           type="button"
           onClick={onOpenMobileMenu}
           aria-label="Abrir navegação principal"
@@ -227,7 +273,7 @@ export function Header({
                 {idx > 0 ? (
                   <ChevronRight
                     aria-hidden="true"
-                    className="h-3.5 w-3.5 shrink-0 text-white/25"
+                    className={clsx("h-3.5 w-3.5 shrink-0 text-white/25", !accountHref && "hidden sm:block")}
                   />
                 ) : null}
 
@@ -259,7 +305,8 @@ export function Header({
       {/* LADO DIREITO: Indicador de Autosave/Sessão + Botão "+ Criar" + Avatar */}
       <div className="flex shrink-0 items-center gap-2.5 sm:gap-3.5">
         {/* Indicador de Autosave e Sessão Persistente (Seções 3.8 e 3.10) */}
-        <div
+        {autosaveStatus && (
+          <div
           title="Renovação silenciosa ativa — Todas as alterações foram salvas"
           className="hidden items-center gap-2 rounded-la-full border border-white/10 bg-black/45 px-3 py-1.5 md:inline-flex"
         >
@@ -281,23 +328,31 @@ export function Header({
               </span>
             </>
           )}
-        </div>
+          </div>
+        )}
 
         {/* Botão de Ação Rápida "+ Criar" (Seções 5.7 e 7.14) */}
         <div ref={createMenuRef} className="relative">
           <button
             type="button"
+            disabled={!onQuickCreate}
+            title={onQuickCreate ? undefined : "Criação fora da prévia"}
             onClick={() => setIsCreateMenuOpen((prev) => !prev)}
             aria-expanded={isCreateMenuOpen}
             aria-haspopup="menu"
-            className="inline-flex h-9 items-center gap-1.5 rounded-la-md bg-la-gold px-3.5 font-la-sans text-[0.8125rem] font-semibold text-la-text-inverse shadow-[0_0_20px_rgba(207,169,101,0.28)] transition-all hover:bg-la-gold-light focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-la-gold-light"
+            className={clsx(
+              "inline-flex h-9 items-center gap-1.5 rounded-la-md px-3.5 font-la-sans text-[0.8125rem] font-semibold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-la-gold-light",
+              onQuickCreate
+                ? "bg-la-gold text-la-text-inverse shadow-[0_0_20px_rgba(207,169,101,0.28)] transition-all hover:bg-la-gold-light"
+                : "cursor-not-allowed border border-la-border-subtle bg-la-surface-2 text-la-text-muted"
+            )}
           >
             <Plus aria-hidden="true" className="h-4 w-4 stroke-[2.5]" />
             <span>Criar</span>
           </button>
 
           <AnimatePresence>
-            {isCreateMenuOpen ? (
+            {isCreateMenuOpen && onQuickCreate ? (
               <motion.div
                 initial={{ opacity: 0, y: 6, scale: 0.98 }}
                 animate={{ opacity: 1, y: 0, scale: 1 }}
@@ -325,7 +380,7 @@ export function Header({
                         role="menuitem"
                         onClick={() => {
                           setIsCreateMenuOpen(false);
-                          router.push(action.href);
+                          onQuickCreate(action.href);
                         }}
                         className="group flex w-full items-start justify-between gap-2.5 rounded-la-lg p-2.5 text-left transition-colors hover:bg-white/[0.05]"
                       >
@@ -358,18 +413,19 @@ export function Header({
         </div>
 
         {/* Pílula do Usuário / Conta */}
-        <Link
-          href="/dashboard/configuracoes"
-          title={`Configurações de ${userFullName}`}
-          className="flex items-center gap-2.5 rounded-la-full border border-white/12 bg-white/[0.03] py-1 pr-3 pl-1.5 transition-colors hover:border-la-border-gold/60 hover:bg-white/[0.06]"
-        >
-          <span className="inline-flex h-7 w-7 items-center justify-center rounded-la-full bg-la-gold font-la-mono text-[0.75rem] font-bold text-la-text-inverse">
-            {userInitial}
-          </span>
-          <span className="hidden max-w-[9rem] truncate font-la-sans text-[0.8125rem] font-medium text-la-text-primary sm:inline">
-            {workspaceName}
-          </span>
-        </Link>
+        {accountHref ? (
+          <Link
+            href={accountHref}
+            title={`Configurações de ${userFullName}`}
+            className={clsx(accountClass, "transition-colors hover:border-la-border-gold/60 hover:bg-white/[0.06]")}
+          >
+            {account}
+          </Link>
+        ) : (
+          <div title={userFullName} className={accountClass}>
+            {account}
+          </div>
+        )}
       </div>
     </header>
   );
