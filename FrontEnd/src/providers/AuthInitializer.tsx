@@ -23,7 +23,7 @@ export default function AuthInitializer({ children }: { children: React.ReactNod
       if (store.getState().auth.isAuthenticated) {
         dispatch(fetchUserProfile());
         dispatch(fetchMyOrganizations());
-        dispatch(fetchMyCompanies());
+        dispatch(fetchMyCompanies({ bootstrap: true }));
       }
     }
   }, [dispatch]);

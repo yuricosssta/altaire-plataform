@@ -10,7 +10,7 @@ export interface LogoBlocoProps {
   readonly size?: "sm" | "md" | "lg";
   readonly tone?: "public-dark" | "adaptive";
   readonly className?: string;
-  readonly href?: string;
+  readonly href?: string | null;
   readonly priority?: boolean;
   readonly showWordmark?: boolean;
   readonly ariaLabel?: string;
@@ -107,26 +107,31 @@ export default function LogoBloco({
     </div>
   ) : null;
 
+  const lockup = (
+    <div className={cn("flex items-center gap-3", isVertical ? "flex-col" : "flex-row")}>
+      {logoIcon}
+      {logoText}
+    </div>
+  );
+
   return (
     <div className={cn("inline-flex items-center", className)}>
-      <Link
-        href={href}
-        aria-label={ariaLabel}
-        className={cn(
-          "group inline-flex min-h-[2.75rem] items-center rounded-la-sm py-1 transition-opacity duration-180",
-          "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-la-gold-light focus-visible:ring-offset-2 focus-visible:ring-offset-la-canvas"
-        )}
-      >
-        <div
+      {href === null ? (
+        <div role="img" aria-label="Legion Altaire" className="inline-flex min-h-[2.75rem] items-center py-1">
+          {lockup}
+        </div>
+      ) : (
+        <Link
+          href={href}
+          aria-label={ariaLabel}
           className={cn(
-            "flex items-center gap-3",
-            isVertical ? "flex-col" : "flex-row"
+            "group inline-flex min-h-[2.75rem] items-center rounded-la-sm py-1 transition-opacity duration-180",
+            "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-la-gold-light focus-visible:ring-offset-2 focus-visible:ring-offset-la-canvas"
           )}
         >
-          {logoIcon}
-          {logoText}
-        </div>
-      </Link>
+          {lockup}
+        </Link>
+      )}
     </div>
   );
 }

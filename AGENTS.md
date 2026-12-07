@@ -1,40 +1,61 @@
-# AGENTS.md
+# Legion Altaire — Instruções de engenharia do repositório
 
-## Visão geral
-SaaS educacional (Altaire) — assistente de criação de conteúdo. Dois apps independentes, sem package.json raiz:
-- `BackEnd/` — NestJS 10, MongoDB (Mongoose), arquitetura orientada a eventos (EventEmitter2)
-- `FrontEnd/` — Next.js 15 (App Router), Redux Toolkit, Tailwind v4, Shadcn/Radix
-- `documento-arquitetura-vivo.txt` — changelog vivo de decisões (PT-BR). Ler antes de mexer em editorial/landing/auth.
+> Diretriz vigente de produto: **ADR-017, revisão 2.0 (22/11/2026)**; Especificação Mestra **v1.2**.
+>
+> Diretriz visual posterior: **um único Design System e branding institucional Legion Altaire** para o B2B e o SaaS preservado.
+>
+> Este arquivo orienta agentes e desenvolvedores; não substitui autorização humana, especificação, contrato nem teste.
 
-## Package manager
-Use **pnpm** (lockfiles + Dockerfiles usam corepack/pnpm@9). módulos ativos: users, auth (JWT guard), organization, storage, editorial. Módulos removidos: planning, projects, resources, posts, summary, transcription.
+## 1. Produto, estado atual e fronteiras
 
-## Comandos
-- Dev completo: `docker compose up` na raiz (`.env` define `COMPOSE_FILE=docker-compose.dev.yml`; frontend :3000, backend :3001)
-- Backend: `pnpm start:dev` em `BackEnd/` (exige `MONGO_URI`; Swagger em `/api`); testes `pnpm test` (`*.spec.ts`) e `pnpm test:e2e`
-- Frontend: `pnpm dev` em `FrontEnd/` (usa `NEXT_PUBLIC_API_BASE_URL`, default `http://localhost:3001`); sem framework de testes; `pnpm lint`
+- **B2B gerenciado é a única frente ativa de desenvolvimento**, ainda em construção; isso não comprova lançamento nem operação comercial habilitada.
+- **SaaS self-service está em standby.** Preserve seu código, especificações, dependências, assets e configuração não secreta para reativação futura. O acervo SaaS mantém a semântica histórica de rotas, copy, cadastro, trial, planos e checkout, mas **não define a jornada pública do B2B**.
+- A nova landing B2B ocupará a raiz `/` **somente depois** do inventário, do gate de preservação e da aprovação de transição/cutover. Copy, ICP, oferta, CTA, host e pathnames B2B definitivos dependem das tarefas de estratégia e produto aplicáveis (E10/T47–49, E01/T04–06). Não inventar destinos nem declarar a transição já executada.
+- No B2B, acesso operacional decorre de convite/provisionamento e **autorização server-side**, não de cadastro SaaS ou simples login OAuth. Não reativar signup, trial, checkout ou atribuição automática de MEMBER como caminho de entrada no B2B.
+- Classifique rotas, componentes, serviços, APIs, jobs e dependências como `SAAS_ONLY`, `B2B_ONLY`, `SHARED_CANDIDATE` ou `UNKNOWN`. Não remover elementos `UNKNOWN`, não considerar um componente compartilhado sem avaliar dependências e não manter rotas conflitantes apenas em route groups do Next.js: eles não modificam o pathname.
+- Antes de **substituir, remover ou desregistrar** superfícies SaaS, concluir o gate da T03/#90: manifesto, referência Git recuperável por SHA, estratégia aprovada de tag anotada (branch de arquivo opcional), verificação de recuperação isolada, avaliação das dependências e autorização humana específica. **Nada disso é considerado realizado por existir esta instrução.** O Git não inclui automaticamente documentos ignorados, segredos, banco nem objetos externos.
+- Após gate e implementação autorizada, não expor funcionalidades `SAAS_ONLY` no deployment B2B, inclusive por URL direta, BFF, API, listeners, filas, webhooks, jobs, e-mails ou cobrança. Esconder menu, usar feature flag ou definir `robots` não constitui controle de acesso.
 
-## Backend — regras arquiteturais
-- **Service/Repository**: services orquestram negócio; repositories acessam Mongoose. Padrão já implantado em `resources/repositories/*` — estender a módulos novos. Módulos antigos (`projects`, `planning`) ainda injetam `@InjectModel` no service — não replicar.
-- **IDs MongoDB**: sempre `new (Types.ObjectId as any)(String(id))` (o cast `as any` é idiomático no repo; `Types.ObjectId.isValid()` para checar).
-- **Dinheiro/saldo de tokens**: usar `Precision.round` de `shared/utils/precision.util.ts` (nunca floats crus).
-- **Deleção**: Soft Delete `isActive: false` (`query.isActive = { $ne: false }`) com validações de dependência.
-- **Eventos**: `EventEmitter2` via `@nestjs/event-emitter` (`EventEmitterModule.forRoot()` em `app.module.ts`) para fluxos transversais (timeline, recursos).
-- **Validação**: DTOs Zod + `ZodValidationPipe` no controller (`shared/pipe/zod-validation.pipe.ts`), não class-validator.
-- **Multi-tenancy**: headers `x-org-id` / `x-org-role` (`organization/guards/tenant.guard.ts`, `main.ts` CORS).
-- **Storage**: Cloudflare R2 via SDK AWS S3 (`R2_*` envs) — streaming de vídeo e PDFs.
-- Build prod: `node dist/src/main.js` (Dockerfile runner).
+## 2. Design System institucional único — regra transversal
 
-## Frontend — UI/UX (Regra 60-30-10)
-- **Fundo dominante preto/cinza escuro (60%), branco (30%) para legibilidade, dourado (10%, ~#D4AF37) só para conversão** (CTAs, títulos, ícones).
-- **Somente variáveis semânticas**: `bg-background`, `bg-card`, `text-foreground`, `border-border`, `primary`=dourado. Proibido zinc/slate/white soltos que quebrem o dark mode.
-- **Tipografia** (definidas em `src/app/layout.tsx` via `next/font/google`): `--font-heading` (DM Serif Display) em H1/chamadas, Playfair Display em H2/citações, Inter em parágrafos.
-- **Assets/LCP**: `next/image` (nunca `backgroundImage` inline), controle de `z-index`. Tema dark/light com `dark:block`/`dark:hidden` (não renderização condicional — evita hydration mismatch).
-- **Geometria**: `rounded-md` (4px); ícones só via `lucide-react`, preferencialmente em dourado sobre fundo escuro.
-- **Estado**: Redux Toolkit para estado global (`src/lib/redux/store.ts`); Web Storage para preferências locais; BFF via route handlers `src/app/api/*`.
-- **axios central** em `src/app/api/axiosInstance.ts` injeta JWT + `x-org-id`/`x-org-role`; nunca chamar o backend direto do client quando houver handler BFF.
-- **Nunca importar mongoose no frontend**: validar ObjectId com regex 24 hex (`src/lib/dto/editorial.schema.ts`).
-- Formulários com Stepper: react-hook-form + zodResolver.
+- **SaaS preservado e B2B ativo pertencem à mesma marca Legion Altaire.** Compartilham **a mesma identidade visual institucional, paleta, direção tipográfica, tokens, componentes-base e linguagem de UI**. Não criar tema, paleta ou biblioteca-base B2B independente, nem tratar a interface SaaS como outra marca.
+- **Isso não unifica jornadas de negócio:** copy, aquisição, menus funcionais, autenticação, ofertas, portais, contratos e regras de autorização permanecem específicos do produto e de seu estado de ativação.
+- Os pontos técnicos atuais de referência são `FrontEnd/src/styles/tokens.css` (tokens `--la-*`) e `FrontEnd/src/app/globals.css` (integração com tokens de tema/Tailwind). A direção visual aprovada é onyx/grafite, off-white e **dourado champagne semântico**. Exemplos presentes no CSS auditado: `--la-canvas: #05060a`, `--la-text-primary: #f5f2eb`, `--la-gold-primary: #cfa965`. **Use os tokens, não replique valores hexadecimais em componentes.** Cores de sucesso, alerta, erro e informação têm semântica distinta do ouro institucional.
+- A direção tipográfica institucional do cânone visual é predominantemente **sans-serif**, com fonte preferencial sujeita a disponibilidade, licença e validação visual. A implementação existente carrega Inter, Playfair Display e DM Serif Display: **isso é legado a reconciliar, não autorização para impor serifas a todo o produto**. Não instalar fontes ou reescrever estilos do acervo SaaS em standby fora de tarefa aprovada.
+- A distribuição visual 60/30/10 é uma **heurística de composição**, não percentuais de implementação, nem licença para substituir tokens pelo dourado `#D4AF37` do legado. Use componentes acessíveis, responsividade, contraste e `prefers-reduced-motion`; diferenças de aplicação precisam de teste e decisão visual, não de um segundo Design System.
+- **Brand Kit de cliente ≠ Design System da plataforma.** Cada Marca pertencente a uma Empresa tem seu próprio Brand Kit (cores, fontes, assets, direitos e versões conforme escopo). Ele orienta as **peças produzidas para o cliente**, nunca altera inadvertidamente a UI institucional do Legion. Um núcleo de renderização pode ser compartilhado com separação de dados e permissões.
+- A dimensão visual institucional de `docs/canonial/DESIGN-LEGION-PUBLIC.md` permanece referência do Design System único. Os demais cânones públicos (`CONTENT`, `ROUTES`, `ACCEPTANCE`) e o manual SaaS de login/pós-login são **fontes de recuperação do SaaS**, não requisitos ativos de aquisição B2B. Preserve-os sem reescrevê-los.
 
-## Conventions
-- Commits: Conventional Commits (`feat(editorial): ...`, `fix: ...`, `style: ...`).
+## 3. Fontes, precedência e rastreabilidade
+
+1. Leia as instruções efetivas da raiz e o `AGENTS.md` da subárvore afetada. No clone local podem existir `AGENTS.override.md`, `FrontEnd/AGENTS.md`, `BackEnd/AGENTS.md` e skills em `.agents/skills/`; **não suponha que esses arquivos ignorados estejam disponíveis para outros contribuidores**. Em IDEs que não descobrem o override automaticamente, exigir sua leitura explícita.
+2. Use `docs/INDEX.md` para localizar **somente** as fontes necessárias. Referências normativas atuais: `docs/architecture/01-SPEC-MESTRA-LEGION-ALTAIRE.md` v1.2, ADR-017 rev. 2.0 integral (`37-ADR-017-POSICIONAMENTO-SAAS-E-JORNADA-B2B-SEPARADA.md`), ADR-001–016/018, DE-01–06, `02-CADERNO-UNICO-DE-TEMPLATES.md` e `03-PLANO-DE-CONSTRUCAO-INCREMENTAL.md`. Documentos privados ignorados podem estar ausentes em outro clone; **solicite a fonte pertinente antes de alterar a superfície que ela governa**.
+3. Decisão explícita mais recente prevalece **em seu próprio escopo**, respeitando a autoridade conjunta dos sócios quando exigida. A ADR-017 rev. 2.0 substitui a versão anterior **quanto ao produto ativo**, não revoga as demais ADRs. A decisão posterior sobre o Design System especifica identidade institucional comum, sem modificar a separação de jornadas. Conflitos devem ser relatados com fonte/trecho/impacto; não corrigir especificações silenciosamente.
+4. `documento-arquitetura-vivo.txt` é changelog histórico; consulte trechos relevantes e confirme o código real. `docs/audits/` são evidências de um baseline, não aprovação de produto. `legion-backlog-import/` é material preparatório, não estado atualizado do GitHub. Não declarar funcionalidade implementada por estar descrita em documentos ou issues.
+5. O trabalho ocorre em incrementos: **inspecionar → especificar escopo/contratos → obter autorização → executar → testar → revisar → demonstrar → aceite humano**. Nunca confundir auditoria estática com teste executado, snapshot planejado com snapshot criado ou preferência de agente com decisão aprovada.
+
+## 4. Repositório e stack observados
+
+- `FrontEnd/`: Next.js 15 App Router, TypeScript, Redux Toolkit, Tailwind CSS 4 e componentes Radix/Shadcn; `@/` aponta para `src/`. Use preferencialmente Server Components e Client Components onde a interação justificar. Preserve providers, sessão e contratos existentes ao modificar fluxos.
+- `BackEnd/`: NestJS 10, MongoDB/Mongoose, JWT, Zod, EventEmitter2 e Cloudflare R2 via SDK S3 conforme módulos presentes. Use **controller → service → repository** como referência para trabalho novo compatível; verifique `editorial/repositories/` e `users/repositories/` no checkout. `resources/repositories/` é referência histórica removida, não modelo atual.
+- Dois aplicativos com `package.json` e lockfile próprios, gerenciados por **pnpm**. **Não criar `package.json`, lockfile nem instalar dependências na raiz** sem decisão arquitetural e autorização. Antes de qualquer comando, conferir versões, scripts, Dockerfile, destino de rede e ambiente. Não iniciar produção, banco real ou serviços em auditoria somente leitura.
+- Frontend: Route Handlers `FrontEnd/src/app/api/` são BFFs existentes. **Não recriar `src/app/api/axiosInstance.ts`**, ausente no baseline auditado. `FrontEnd/src/lib/http.ts` existe, mas seu cliente HTTP direto não autoriza novos bypasses de BFF ou de autorização de servidor. Redux/Web Storage não concedem direitos nem provam persistência. Não importar Mongoose no frontend; validar identificadores conforme DTO.
+- Backend: DTOs Zod/`ZodValidationPipe` são padrão encontrado em contratos pertinentes; dependências legadas de `class-validator` não justificam migração geral. Validar ObjectId com `Types.ObjectId.isValid()` e conversão tipada; **não exigir `as any`** como padrão. Preservar soft delete, `Precision.round`, eventos e validações de dependência **quando aplicáveis aos contratos existentes**, sem propagá-los cegamente.
+- Conferir scripts no `package.json` antes de validar. No baseline auditado, o frontend tem `pnpm typecheck`, `pnpm build`, `pnpm lint` e `pnpm verify`, **mas `verify` referencia `scripts/verify.sh` não localizado**; não citá-lo como verificação funcional. O `pnpm lint` do backend inclui `--fix` e pode escrever; não usá-lo em inspeções somente leitura. Builds também geram artefatos. Testes e `pnpm install` exigem etapa autorizada.
+
+## 5. Identidade, tenant, autorização e operação B2B
+
+- Arquitetura-alvo: **Empresa (tenant) → Marca → Projeto Editorial**. Workspace interno da prestadora Altaire não substitui o tenant de cliente. Confirmar separadamente identidade, vínculo, Empresa, Marca/Projeto, papel, permissão, contrato/entitlement, recurso, ação e estado pertinentes no **servidor**. Não confiar em `x-org-id`, `x-org-role`, Redux, body/query, JWT apenas decodificado ou organização fixa como autoridade por si.
+- ADR-002: CLIENT tem permissões individuais; aprovador final deve ser designado. ADR-003: atos globais críticos são reservados ao OWNER; papéis internos possuem paridade apenas no escopo aprovado. ADR-004/DE-05: editor externo só acessa job/asset quando há **contrato elegível e assignment individual válido**. Não igualar automaticamente papel técnico `EXTERNAL` e vínculo funcional de editor.
+- Investigar OAuth/Google, provisionamento, sessão, JWT, cookies, refresh, logout, guard/decorator e revogação antes de ampliar acesso. **É proibido normalizar fallback local que fabrica usuário, projeto, plano ou papel `owner`**, inclusive para destravar desenvolvimento do frontend.
+- Garantir autorização nas leituras, listagens e mutações, incluindo storage e URLs assinadas, jobs, eventos, aprovações, publicação e operações administrativas. Aplicar menor privilégio, validação de propriedade e negação quando o contexto exigido estiver ausente.
+- A Base Estratégica é contexto transversal para **F1 Linha/Calendário Editorial, F2 Temas e F3 Roteiros/Ativos**. Dados extraídos, inferidos e sugeridos por IA devem ter proveniência explícita; não anunciar extração inexistente, arte final, publicação, aprovação ou salvamento sem confirmação. Brand Kit de cliente e identidade institucional do Legion não são intercambiáveis.
+- IA multiprovedor/DE-06: OpenRouter é candidato preferencial **não homologação automática**; custos, provedores, dados e limites exigem avaliação/aprovação. DE-02: IA não aprova contrato, nem altera unilateralmente privilégios ou cobrança. DE-03: peças visuais finais do cliente devem permanecer editáveis conforme requisitos aprovados.
+
+## 6. Governança de execução e qualidade
+
+- Confirme baseline, branch, alterações preexistentes e modo de trabalho. Em auditoria/planejamento somente leitura, **não modificar arquivos nem executar comandos que gerem escritas**. Nunca usar `skip-worktree`/`assume-unchanged` para esconder alterações; não descartar trabalho local ou ocultar falhas.
+- **Nunca editar diretamente a `main`.** Trabalhe em branch por tarefa, quando autorizado, com diff revisado. Não criar branch, tag, commit, push, PR, issue, merge, migração ou deploy sem autorização específica. Snapshot da T03 será planejado, aprovado e testado; não criá-lo por iniciativa do agente.
+- ADR-014: agentes não se autoaprovam, não fazem automerge ou autodeploy. **Q18.3 exige revisão técnica humana independente e qualificada para mudanças críticas** (segurança, autenticação, dados, pagamentos ou infraestrutura); o autor da alteração não substitui seu próprio revisor. Regras de publicação, rollback e continuidade devem ser verificadas antes de release.
+- Registre para cada entrega: tarefa/issue, fontes e versões, baseline Git, arquivos impactados, contratos, verificações **executadas ou não**, evidências, riscos, pendências, gate humano e próximo passo autorizado. Não incluir segredos, dados reais de clientes nem pormenores exploráveis em issues públicas.
+- Skills de projeto, quando presentes: `altaire-saas-engineer` coordena; `altaire-frontend-pro` trabalha UI e Design System; `altaire-backend-security` trabalha dados/autorização; `altaire-quality-gates` organiza evidências e aceites; `altaire-growth-orchestrator` trata estratégia comercial em workflow separado. **Nenhuma skill concede autorização.**

@@ -3,9 +3,8 @@ import type { Metadata } from "next";
 import "./globals.css";
 import { Inter, Playfair_Display, DM_Serif_Display } from "next/font/google";
 import { Toaster as Toast } from "sonner";
-import { ReduxProvider } from "@/providers/ReduxProvider";
 import { ThemeProvider } from "@/providers/ThemeProvider";
-import AuthInitializer from "@/providers/AuthInitializer";
+import { AppSessionProviders } from "@/providers/AppSessionProviders";
 import { cn } from "@/lib/utils";
 
 const inter = Inter({
@@ -83,12 +82,10 @@ export default function RootLayout({
         )}
       >
         <ThemeProvider>
-          <ReduxProvider>
-            <AuthInitializer>
-              {children}
-              <Toast richColors position="top-right" theme="dark" />
-            </AuthInitializer>
-          </ReduxProvider>
+          <AppSessionProviders>
+            {children}
+            <Toast richColors position="top-right" theme="dark" />
+          </AppSessionProviders>
         </ThemeProvider>
       </body>
     </html>

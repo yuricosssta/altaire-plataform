@@ -9,6 +9,7 @@ import { AnimatePresence, motion } from "motion/react";
 import { ArrowRight, Loader2, Sparkles, X } from "lucide-react";
 import { Header } from "@/components/layout/Header";
 import { Sidebar } from "@/components/layout/Sidebar";
+import { WorkspaceShell } from "@/components/layout/WorkspaceShell";
 import {
   EditorialWorkspaceProvider,
   useEditorialWorkspace,
@@ -86,7 +87,7 @@ function MainDashboardShellInner({
 
   useEffect(() => {
     if (isAuthenticated && companyStatus === "idle") {
-      dispatch(fetchMyCompanies());
+      dispatch(fetchMyCompanies({ bootstrap: true }));
     }
   }, [isAuthenticated, companyStatus, dispatch]);
 
@@ -203,38 +204,22 @@ function MainDashboardShellInner({
   }
 
   return (
-    <div
-      data-la-surface="dark"
-      className="relative flex min-h-screen w-full max-w-[100vw] overflow-x-hidden bg-[#0A0D14] font-la-sans text-la-text-primary antialiased selection:bg-la-gold/25 selection:text-la-gold-bright [color-scheme:dark]"
-    >
-      <div
-        aria-hidden="true"
-        style={{
-          background:
-            "radial-gradient(circle at 58% 0%, rgba(207, 169, 101, 0.08) 0%, rgba(207, 169, 101, 0.02) 38%, transparent 68%)",
-        }}
-        className="pointer-events-none fixed inset-0 z-0"
-      />
-
-      <Sidebar
+    <WorkspaceShell
+      sidebar={<Sidebar
         isCollapsed={isSidebarCollapsed}
         onToggleCollapse={handleToggleSidebarCollapse}
         isMobileOpen={isMobileMenuOpen}
         onCloseMobile={() => setIsMobileMenuOpen(false)}
         workspaceName={workspaceName}
         userEmail={userEmail}
-      />
-
-      <div className="relative z-10 flex min-h-screen min-w-0 flex-1 flex-col">
-        <Header
+      />}
+      header={<Header
           onOpenMobileMenu={() => setIsMobileMenuOpen(true)}
           workspaceName={workspaceName}
           userFullName={userFullName}
           autosaveStatus="saved"
-        />
-
-        {/* Micro-mensagem de Boas-Vindas Contextual Sincronizada com o Projeto Real do Cliente (Seção 3.7) */}
-        <AnimatePresence initial={false}>
+        />}
+      banner={<AnimatePresence initial={false}>
           {showWelcomeMicroBanner && !isRestrictedRole ? (
             <motion.div
               initial={{ opacity: 0, height: 0 }}
@@ -300,16 +285,10 @@ function MainDashboardShellInner({
               </div>
             </motion.div>
           ) : null}
-        </AnimatePresence>
-
-        <main
-          id="main-workspace-content"
-          className="relative mx-auto flex w-full max-w-[92rem] flex-1 flex-col px-4 py-6 sm:px-6 lg:px-8 lg:py-8"
-        >
-          {children}
-        </main>
-      </div>
-    </div>
+        </AnimatePresence>}
+    >
+      {children}
+    </WorkspaceShell>
   );
 }
 
@@ -349,7 +328,7 @@ export default function MainDashboardLayout({
             if (!hadValidToken) {
               dispatch(fetchUserProfile());
               dispatch(fetchMyOrganizations());
-              dispatch(fetchMyCompanies());
+              dispatch(fetchMyCompanies({ bootstrap: true }));
             }
             if (active) setIsCheckingAuth(false);
             return;
@@ -369,7 +348,7 @@ export default function MainDashboardLayout({
         if (updatedToken) {
           dispatch(fetchUserProfile());
           dispatch(fetchMyOrganizations());
-          dispatch(fetchMyCompanies());
+          dispatch(fetchMyCompanies({ bootstrap: true }));
           if (active) setIsCheckingAuth(false);
           return;
         }
