@@ -3,11 +3,14 @@ import { NestFactory } from '@nestjs/core';
 import { AppModule } from './app.module';
 import { DocumentBuilder, SwaggerModule } from '@nestjs/swagger';
 import { HttpExceptionFilter } from './shared/filters/http-exception.filter';
-import { ValidationPipe } from '@nestjs/common';
+import { INestApplication, ValidationPipe } from '@nestjs/common';
 
-async function bootstrap() {
-  const app = await NestFactory.create(AppModule);
+type RequestHandler = (req: any, res: any) => unknown;
 
+let cachedServer: RequestHandler | null = null;
+let initPromise: Promise<RequestHandler> | null = null;
+
+function configureApp(app: INestApplication): void {
   app.enableCors({
     origin: true,
     methods: 'GET,HEAD,PUT,PATCH,POST,DELETE,OPTIONS',
@@ -38,7 +41,37 @@ async function bootstrap() {
     .build();
   const documentFactory = () => SwaggerModule.createDocument(app, config);
   SwaggerModule.setup('api', app, documentFactory);
+}
 
+async function getServerlessHandler(): Promise<RequestHandler> {
+  if (cachedServer) return cachedServer;
+  if (!initPromise) {
+    initPromise = (async () => {
+      const app = await NestFactory.create(AppModule);
+      configureApp(app);
+      await app.init();
+      const instance = app.getHttpAdapter().getInstance() as RequestHandler;
+      cachedServer = instance;
+      return instance;
+    })().catch((err) => {
+      initPromise = null;
+      throw err;
+    });
+  }
+  return initPromise;
+}
+
+export default async function handler(req: any, res: any) {
+  const server = await getServerlessHandler();
+  return server(req, res);
+}
+
+async function bootstrap() {
+  const app = await NestFactory.create(AppModule);
+  configureApp(app);
   await app.listen(process.env.PORT || 3001);
 }
-bootstrap();
+
+if (!process.env.VERCEL) {
+  void bootstrap();
+}

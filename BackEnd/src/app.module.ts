@@ -1,9 +1,9 @@
 import { Module } from '@nestjs/common';
 import { AppController } from './app.controller';
 import { AppService } from './app.service';
-import { MongooseModule } from '@nestjs/mongoose';
+import { MongooseModule, MongooseModuleOptions } from '@nestjs/mongoose';
 import { JwtModule } from '@nestjs/jwt';
-import { ConfigModule } from '@nestjs/config';
+import { ConfigModule, ConfigService } from '@nestjs/config';
 import { EventEmitterModule } from '@nestjs/event-emitter';
 import { AuthModule } from './auth/auth.module';
 import { UsersModule } from './users/user.module';
@@ -20,8 +20,11 @@ import { BrandModule } from './brand/brand.module';
       isGlobal: true,
     }),
     EventEmitterModule.forRoot(),
-    MongooseModule.forRoot(process.env.MONGO_URI, {
-      compressors: ['zstd'],
+    MongooseModule.forRootAsync({
+      inject: [ConfigService],
+      useFactory: (configService: ConfigService): MongooseModuleOptions => ({
+        uri: configService.get<string>('MONGO_URI') || process.env.MONGO_URI,
+      }),
     }),
     JwtModule.register({
       global: true,
