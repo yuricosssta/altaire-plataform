@@ -7,7 +7,7 @@ import { UsersRepository } from './repositories/user.repository';
 import { AuthUsersService } from '../auth/auth-users.service';
 import { UsersController } from './controllers/user.controller';
 import { AuthModule } from '../auth/auth.module';
-import { SharedModule } from 'src/shared/shared.module';
+import { SharedModule } from '../shared/shared.module';
 
 @Module({
   imports: [
