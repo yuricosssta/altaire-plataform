@@ -1,0 +1,9 @@
+packages:
+  - "."
+
+allowBuilds:
+  bcrypt: true
+  esbuild: true
+  '@mongodb-js/zstd': false
+  '@nestjs/core': false
+  '@scarf/scarf': false

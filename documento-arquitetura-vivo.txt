@@ -1,3 +1,18 @@
+## COMPATIBILIDADE SERVERLESS DO BACKEND NA VERCEL, TIPAGEM TS 5.9 E PNPM WORKSPACE - 07/12/2026 ##
+Resumo Técnico — Suporte Dual Serverless/Standalone no NestJS, Correção de Erros de Build/Runtime na Vercel e Alinhamento pnpm v12:
+
+1. Bootstrap Serverless e Standalone (`BackEnd/src/main.ts`):
+   - Extraída a configuração compartilhada (`configureApp`: CORS, `ValidationPipe`, `HttpExceptionFilter` e Swagger) para reuso entre os modos serverless e standalone.
+   - Adicionado `getServerlessHandler()` com cache de instância Express via `app.init()` + `app.getHttpAdapter().getInstance()` (com limpeza de `initPromise` em falha de cold start) e exportado `export default async function handler(req, res)` para compatibilidade com `@vercel/node`.
+   - Mantido `bootstrap()` / `app.listen(process.env.PORT || 3001)` restrito a `if (!process.env.VERCEL)`, preservando execução local e em Docker.
+
+2. Conexão MongoDB e Compatibilidade TypeScript 5.9 na Vercel (`BackEnd/src/app.module.ts`, `BackEnd/src/users/services/user.service.ts`):
+   - `AppModule`: substituído `MongooseModule.forRoot(process.env.MONGO_URI, { compressors: ['zstd'] })` por `MongooseModule.forRootAsync` com `ConfigService` sem forçar `compressors: ['zstd']`, eliminando `TS2353` na Vercel e evitando falha de módulo nativo `@mongodb-js/zstd` em ambiente serverless.
+   - `UsersService.updateUserPlan`: substituído `Types.ObjectId.isValid` por `isValidObjectId` importado de `mongoose`, corrigindo `TS2339` sem uso de `as any`.
+
+3. Configuração pnpm v12 (`BackEnd/pnpm-workspace.yaml`):
+   - Adicionado `packages: ["."]` e política explícita `allowBuilds` (`bcrypt: true`, `esbuild: true`, `@mongodb-js/zstd: false`, `@nestjs/core: false`, `@scarf/scarf: false`) no padrão de `FrontEnd/pnpm-workspace.yaml`, resolvendo `ERR_PNPM_IGNORED_BUILDS` no `pnpm install --frozen-lockfile`.
+
 ## GUARDA FAIL-CLOSED SEM EMPRESA, IDEMPOTÊNCIA DE 1º ACESSO E RESOLUÇÃO BFF EM DOCKER - 26/11/2026 ##
 Resumo Técnico — Blindagem do Redirecionamento para `/sem-empresa` e Correção de `502 Bad Gateway` entre Containers:
 

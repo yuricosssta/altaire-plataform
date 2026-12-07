@@ -8,7 +8,7 @@ import {
   NotFoundException,
   UnauthorizedException,
 } from '@nestjs/common';
-import { Types } from 'mongoose';
+import { isValidObjectId } from 'mongoose';
 import { UsersRepository } from '../repositories/user.repository';
 import { CreateUser, OAuthUser, UpdateUser } from '../validations/users.zod';
 import * as bcrypt from 'bcrypt';
@@ -296,7 +296,7 @@ export class UsersService {
   }
 
   async updateUserPlan(userId: string, plan: UserPlanType) {
-    if (!Types.ObjectId.isValid(String(userId))) {
+    if (!isValidObjectId(String(userId))) {
       throw new BadRequestException('ID do usuário inválido.');
     }
     const updated = await this.userRepository.updateUser(userId, { plan });
