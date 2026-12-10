@@ -3,6 +3,7 @@ import {
   Logger,
   ServiceUnavailableException,
 } from '@nestjs/common';
+import { ConfigService } from '@nestjs/config';
 import { OrganizationService } from '../../organization/services/organization.service';
 import { AgentKey } from '../constants/canonical-agents';
 import { buildAgentSecretAad } from '../crypto/agent-secret-aad.util';
@@ -19,6 +20,9 @@ export interface ResolveRuntimeAgentContext {
   userId?: string;
 }
 
+export type AgentExecutionDecision =
+  { mode: 'stub' } | { mode: 'llm'; config: ResolvedAgentRuntimeConfig };
+
 const GENERIC_AI_UNAVAILABLE_MESSAGE =
   'Serviço de IA temporariamente indisponível.';
 
@@ -32,7 +36,19 @@ export class AgentRuntimeConfigService {
     private readonly versionRepo: AgentConfigVersionRepository,
     private readonly aiExecutionLogRepo: AiExecutionLogRepository,
     private readonly secretsCipher: SecretsCipherPort,
+    private readonly configService: ConfigService,
   ) {}
+
+  isLlmExecutionEnabled(): boolean {
+    const raw =
+      this.configService?.get<string>('LLM_EXECUTION_ENABLED') ??
+      process.env.LLM_EXECUTION_ENABLED;
+    return (
+      String(raw || '')
+        .trim()
+        .toLowerCase() === 'true'
+    );
+  }
 
   private async logBlockedExecution(
     agentKey: AgentKey,
@@ -40,14 +56,12 @@ export class AgentRuntimeConfigService {
     errorCode: string,
     context?: ResolveRuntimeAgentContext,
   ): Promise<void> {
-    if (!context?.companyId || !context?.userId) return;
-
     try {
       await this.aiExecutionLogRepo.create({
-        companyId: context.companyId,
-        brandId: context.brandId,
-        projectId: context.projectId,
-        triggeredByUserId: context.userId,
+        companyId: context?.companyId,
+        brandId: context?.brandId,
+        projectId: context?.projectId,
+        triggeredByUserId: context?.userId,
         agentKey,
         versionNumber,
         executionMode: 'llm',
@@ -60,6 +74,31 @@ export class AgentRuntimeConfigService {
         `Falha ao gravar AiExecutionLog (${errorCode}) para ${agentKey}.`,
       );
     }
+  }
+
+  async resolveExecutionDecision(
+    agentKey: AgentKey,
+    context?: ResolveRuntimeAgentContext,
+  ): Promise<AgentExecutionDecision> {
+    if (!this.isLlmExecutionEnabled()) {
+      return { mode: 'stub' };
+    }
+
+    const startedOrg =
+      await this.organizationService.getCanonicalAltaireOrganization();
+    const organizationId = String(startedOrg._id);
+
+    const config = await this.agentConfigRepo.findGlobalByOrgAndKey(
+      organizationId,
+      agentKey,
+    );
+
+    if (!config || config.llmExecutionMode !== 'llm') {
+      return { mode: 'stub' };
+    }
+
+    const resolved = await this.resolveActiveAgent(agentKey, context);
+    return { mode: 'llm', config: resolved };
   }
 
   async resolveActiveAgent(

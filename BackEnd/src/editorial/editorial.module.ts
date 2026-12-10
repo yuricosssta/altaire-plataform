@@ -1,5 +1,6 @@
 import { Module, forwardRef } from '@nestjs/common';
 import { MongooseModule } from '@nestjs/mongoose';
+import { AiModule } from '../ai/ai.module';
 import { CompanyModule } from '../company/company.module';
 import { BrandModule } from '../brand/brand.module';
 import {
@@ -81,14 +82,19 @@ import { EditorialActivityRepository } from './repositories/editorial-activity.r
 
 import { ThemeGenerator } from './generators/theme-generator';
 import { StubThemeGenerator } from './generators/stub-theme.generator';
+import { RoutedThemeGenerator } from './generators/routed-theme.generator';
 import { ScriptGenerator } from './generators/script-generator';
 import { StubScriptGenerator } from './generators/stub-script.generator';
+import { RoutedScriptGenerator } from './generators/routed-script.generator';
 import { MapaGenerator } from './generators/mapa-generator';
 import { StubMapaGenerator } from './generators/stub-mapa.generator';
+import { RoutedMapaGenerator } from './generators/routed-mapa.generator';
 import { CalendarGenerator } from './generators/calendar-generator';
 import { StubCalendarGenerator } from './generators/stub-calendar.generator';
+import { RoutedCalendarGenerator } from './generators/routed-calendar.generator';
 import { WorkspaceAdvisorGenerator } from './generators/workspace-advisor.generator';
 import { StubWorkspaceAdvisorGenerator } from './generators/stub-workspace-advisor.generator';
+import { RoutedWorkspaceAdvisorGenerator } from './generators/routed-workspace-advisor.generator';
 
 import { EditorialProjectController } from './controllers/editorial-project.controller';
 import { EditorialVersionController } from './controllers/editorial-version.controller';
@@ -99,6 +105,7 @@ import { EditorialWorkspaceController } from './controllers/editorial-workspace.
 
 @Module({
   imports: [
+    AiModule,
     forwardRef(() => CompanyModule),
     forwardRef(() => BrandModule),
     MongooseModule.forFeature([
@@ -141,25 +148,30 @@ import { EditorialWorkspaceController } from './controllers/editorial-workspace.
     EditorialBrandStoryService,
     EditorialWorkspaceService,
     EditorialEventListener,
+    StubThemeGenerator,
+    StubScriptGenerator,
+    StubMapaGenerator,
+    StubCalendarGenerator,
+    StubWorkspaceAdvisorGenerator,
     {
       provide: ThemeGenerator,
-      useClass: StubThemeGenerator,
+      useClass: RoutedThemeGenerator,
     },
     {
       provide: ScriptGenerator,
-      useClass: StubScriptGenerator,
+      useClass: RoutedScriptGenerator,
     },
     {
       provide: MapaGenerator,
-      useClass: StubMapaGenerator,
+      useClass: RoutedMapaGenerator,
     },
     {
       provide: CalendarGenerator,
-      useClass: StubCalendarGenerator,
+      useClass: RoutedCalendarGenerator,
     },
     {
       provide: WorkspaceAdvisorGenerator,
-      useClass: StubWorkspaceAdvisorGenerator,
+      useClass: RoutedWorkspaceAdvisorGenerator,
     },
     {
       provide: EditorialProjectRepository,

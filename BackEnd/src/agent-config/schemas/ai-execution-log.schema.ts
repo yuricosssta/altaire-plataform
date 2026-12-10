@@ -15,10 +15,10 @@ export class AiExecutionLog {
   @Prop({
     type: Types.ObjectId,
     ref: 'Company',
-    required: true,
+    required: false,
     index: true,
   })
-  companyId: Types.ObjectId;
+  companyId?: Types.ObjectId;
 
   @Prop({ type: Types.ObjectId, ref: 'Brand', required: false })
   brandId?: Types.ObjectId;
@@ -26,8 +26,8 @@ export class AiExecutionLog {
   @Prop({ type: Types.ObjectId, ref: 'EditorialProject', required: false })
   projectId?: Types.ObjectId;
 
-  @Prop({ type: Types.ObjectId, ref: 'User', required: true })
-  triggeredByUserId: Types.ObjectId;
+  @Prop({ type: Types.ObjectId, ref: 'User', required: false })
+  triggeredByUserId?: Types.ObjectId;
 
   @Prop({
     type: String,

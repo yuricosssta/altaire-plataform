@@ -103,10 +103,10 @@ export type AiExecutionStatus =
 export interface IAiExecutionLog {
   _id?: string;
   id?: string;
-  companyId: string;
+  companyId?: string;
   brandId?: string;
   projectId?: string;
-  triggeredByUserId: string;
+  triggeredByUserId?: string;
   agentKey: AgentKey;
   versionNumber: number | null;
   executionMode: AgentLlmExecutionMode;

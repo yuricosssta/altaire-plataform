@@ -14,6 +14,7 @@ import { EditorialModule } from './editorial/editorial.module';
 import { CompanyModule } from './company/company.module';
 import { BrandModule } from './brand/brand.module';
 import { AgentConfigModule } from './agent-config/agent-config.module';
+import { AiModule } from './ai/ai.module';
 
 @Module({
   imports: [
@@ -41,6 +42,7 @@ import { AgentConfigModule } from './agent-config/agent-config.module';
     StorageModule,
     SharedModule,
     AgentConfigModule,
+    AiModule,
   ],
   controllers: [AppController],
   providers: [AppService], // { provide: APP_GUARD, useClass: AuthGuard }],

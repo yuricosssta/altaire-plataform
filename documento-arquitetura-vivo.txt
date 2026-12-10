@@ -1,3 +1,17 @@
+## CAMADA LLM REAL (DE-06), CLIENTE OPENROUTER ZDR E ROLLOUT GRADUAL NOS 7 AGENTES CANÔNICOS - 10/12/2026 ##
+Resumo Técnico — Módulo `AiModule` (`LlmClientPort` + `AgentLlmExecutorService`), Contratos Zod de Saída e Wrappers `Routed*Generator` no `EditorialModule`:
+
+1. Evolução de Rollout Gradual e Telemetria (`BackEnd/src/agent-config/*`):
+   - `AgentRuntimeConfigService`: adicionado `resolveExecutionDecision(agentKey, context)` validando `LLM_EXECUTION_ENABLED=true` + `agent.llmExecutionMode === 'llm'`; quando desabilitado ou em modo `'stub'`, delega imediatamente para o stub sem custo de descriptografia/LLM, mantendo comportamento *fail-closed* (`503` + `BLOCKED_UNCONFIGURED`) quando o agente está em `'llm'` mas inativo, sem versão publicada ou com falha de chave.
+   - `AiExecutionLog` / `AiExecutionLogMongooseRepository`: `companyId` e `triggeredByUserId` tornados opcionais no schema/repositório para suportar telemetria por `projectId` nas chamadas das portas editoriais.
+
+2. Módulo `AiModule` e Cliente OpenRouter ZDR / OpenAI (`BackEnd/src/ai/*`, `BackEnd/src/app.module.ts`, `BackEnd/.env.example`):
+   - **Gateway Multi-Provedor (`LlmClientPort` / `OpenAiCompatibleLlmClient`):** implementado sobre o SDK `openai` com OpenRouter como provedor padrão (`OPENROUTER_API_KEY`, `OPENROUTER_BASE_URL`), enviando `provider: { data_collection: 'deny' }` (Zero Data Retention), separação estrita entre mensagens `system` e `user`, `response_format: { type: 'json_object' }`, timeout limitado para Vercel Serverless (`LLM_REQUEST_TIMEOUT_MS`, 5s–55s) e chaveamento por env para `openai` direto (`OPENAI_API_KEY`). Erros externos são sanitizados (`LlmNotConfiguredError`, `LlmTimeoutError`, `LlmProviderError`, `LlmSchemaValidationError`).
+   - **Orquestrador Estruturado (`AgentLlmExecutorService`) & Contratos Zod (`editorial-llm-outputs.zod.ts`):** valida saídas JSON via Zod para todas as interfaces das 5 portas editoriais e registra tokens, latência, modelo, provedor e status (`SUCCESS`, `TIMEOUT`, `SCHEMA_INVALID`, `FAILED`) em `ai_execution_logs` sem nunca persistir o system prompt ou payload sensível.
+
+3. Wrappers Híbridos nas 5 Portas Editoriais (`BackEnd/src/editorial/generators/routed-*.ts`, `BackEnd/src/editorial/editorial.module.ts`):
+   - Criados `RoutedMapaGenerator` (`icp_extractor`, `strategic_map`), `RoutedCalendarGenerator` (`calendar_planner`, `calendar_reviewer`), `RoutedThemeGenerator` (`theme_generator`), `RoutedScriptGenerator` (`script_writer`) e `RoutedWorkspaceAdvisorGenerator` (`workspace_advisor`), preservando integralmente os 5 `Stub*Generator` como fallback determinístico.
+
 ## CONFIGURAÇÃO CRIPTOGRAFADA DE AGENTES ALTAIRE (OWNER/ADMIN), AUDITORIA E RUNTIME FAIL-CLOSED - 10/12/2026 ##
 Resumo Técnico — Módulo `AgentConfigModule` com Criptografia AES-256-GCM (Fallback Provisório via `JWT_SECRET`), Guard Exclusivo da Altaire, Proxy BFF `no-store` e Evolução da Central de Agentes:
 
