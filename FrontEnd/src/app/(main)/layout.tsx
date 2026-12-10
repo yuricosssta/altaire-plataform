@@ -60,22 +60,31 @@ function MainDashboardShellInner({
   const isClientRole = normalizedRole === "client";
   const isExternalRole = normalizedRole === "external";
   const isRestrictedRole = isClientRole || isExternalRole;
+  const authUserRole = String(authUser?.role || "").toLowerCase();
   const isAltaireAdmin =
     normalizedRole === "owner" ||
     normalizedRole === "admin" ||
+    authUserRole === "owner" ||
+    authUserRole === "admin" ||
     Boolean((userProfile as Record<string, unknown> | null)?.isAdmin);
+  const isUserProfileSettled =
+    userStatus === "succeeded" || userStatus === "failed";
 
   const hasCompanies = companies.length > 0;
   const isNoCompanyPage =
     pathname === "/sem-empresa" || pathname.startsWith("/sem-empresa/");
   const isMasterAdminPage = pathname.startsWith("/dashboard/master-admin");
+  const isAltaireAgentsPage = pathname.startsWith(
+    "/dashboard/configuracoes/agentes"
+  );
+  const isAltaireAdminRoute = isMasterAdminPage || isAltaireAgentsPage;
   const isCheckingCompanies =
     !isNoCompanyPage &&
-    !(isAltaireAdmin && isMasterAdminPage) &&
+    !(isAltaireAdmin && isAltaireAdminRoute) &&
     (companyStatus === "idle" || companyStatus === "loading");
   const mustBlockWithoutCompany =
     !isNoCompanyPage &&
-    !(isAltaireAdmin && isMasterAdminPage) &&
+    !(isAltaireAdmin && isAltaireAdminRoute) &&
     (companyStatus === "succeeded" || companyStatus === "failed") &&
     !hasCompanies;
 
@@ -102,7 +111,17 @@ function MainDashboardShellInner({
     }
   }, [currentCompany?._id, dispatch]);
 
+  const isCheckingAgentsPermission =
+    isAltaireAgentsPage && !isAltaireAdmin && !isUserProfileSettled;
+  const mustBlockNonAdminFromAgents =
+    isAltaireAgentsPage && !isAltaireAdmin && isUserProfileSettled;
+
   useEffect(() => {
+    if (mustBlockNonAdminFromAgents) {
+      router.replace("/dashboard");
+      return;
+    }
+
     if (mustBlockWithoutCompany && !isNoCompanyPage) {
       router.replace("/sem-empresa");
       return;
@@ -116,6 +135,7 @@ function MainDashboardShellInner({
       }
     }
   }, [
+    mustBlockNonAdminFromAgents,
     mustBlockWithoutCompany,
     isNoCompanyPage,
     companyStatus,
@@ -183,7 +203,7 @@ function MainDashboardShellInner({
     return <>{children}</>;
   }
 
-  if (isCheckingCompanies) {
+  if (isCheckingCompanies || isCheckingAgentsPermission) {
     return (
       <div
         data-la-surface="dark"
@@ -192,14 +212,16 @@ function MainDashboardShellInner({
         <div className="flex flex-col items-center gap-3 rounded-md border border-border bg-card px-8 py-6 text-center">
           <Loader2 className="h-7 w-7 animate-spin text-primary" />
           <p className="text-sm font-medium text-foreground">
-            Carregando suas empresas...
+            {isCheckingAgentsPermission
+              ? "Verificando permissões..."
+              : "Carregando suas empresas..."}
           </p>
         </div>
       </div>
     );
   }
 
-  if (mustBlockWithoutCompany) {
+  if (mustBlockWithoutCompany || mustBlockNonAdminFromAgents) {
     return null;
   }
 
