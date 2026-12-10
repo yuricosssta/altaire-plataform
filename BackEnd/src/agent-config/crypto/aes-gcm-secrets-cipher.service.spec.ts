@@ -94,9 +94,80 @@ describe('AesGcmSecretsCipherService', () => {
     expect(cipherV2.decrypt(newEnvelope, aad)).toBe('Prompt v2 secreto');
   });
 
+  it('derives an AES-256-GCM key via HKDF-SHA256 from JWT_SECRET as provisional fallback', () => {
+    const originalDedicated = process.env.AGENT_CONFIG_ENCRYPTION_KEYS;
+    delete process.env.AGENT_CONFIG_ENCRYPTION_KEYS;
+
+    try {
+      const cipher = createCipherWithEnv({
+        JWT_SECRET: 'super-secret-jwt-key-altaire',
+        AGENT_CONFIG_ACTIVE_KEY_VERSION: 'v1',
+      });
+
+      expect(cipher.isConfigured()).toBe(true);
+      expect(cipher.getActiveKeyVersion()).toBe('jwt-v1');
+
+      const plaintext =
+        'Instrução provisória cifrada com chave derivada do JWT.';
+      const envelope = cipher.encrypt(plaintext, aad);
+
+      expect(envelope.keyVersion).toBe('jwt-v1');
+      expect(cipher.decrypt(envelope, aad)).toBe(plaintext);
+      expect(() =>
+        cipher.decrypt(
+          envelope,
+          'altaire:agent-config:507f1f77bcf86cd799439011:theme_generator:version:1',
+        ),
+      ).toThrow(SecretDecryptionError);
+    } finally {
+      if (originalDedicated !== undefined) {
+        process.env.AGENT_CONFIG_ENCRYPTION_KEYS = originalDedicated;
+      }
+    }
+  });
+
+  it('migrates seamlessly from JWT_SECRET fallback to dedicated AGENT_CONFIG_ENCRYPTION_KEYS without downtime', () => {
+    const jwtSecret = 'super-secret-jwt-key-altaire';
+    const originalDedicated = process.env.AGENT_CONFIG_ENCRYPTION_KEYS;
+    delete process.env.AGENT_CONFIG_ENCRYPTION_KEYS;
+
+    try {
+      const fallbackCipher = createCipherWithEnv({
+        JWT_SECRET: jwtSecret,
+      });
+      const legacyEnvelope = fallbackCipher.encrypt(
+        'Prompt legado jwt-v1',
+        aad,
+      );
+      expect(legacyEnvelope.keyVersion).toBe('jwt-v1');
+
+      const dedicatedCipher = createCipherWithEnv({
+        JWT_SECRET: jwtSecret,
+        AGENT_CONFIG_ENCRYPTION_KEYS: `v1:${v1Key}`,
+        AGENT_CONFIG_ACTIVE_KEY_VERSION: 'v1',
+      });
+
+      expect(dedicatedCipher.getActiveKeyVersion()).toBe('v1');
+      expect(dedicatedCipher.decrypt(legacyEnvelope, aad)).toBe(
+        'Prompt legado jwt-v1',
+      );
+      const newEnvelope = dedicatedCipher.encrypt('Prompt dedicado v1', aad);
+      expect(newEnvelope.keyVersion).toBe('v1');
+      expect(dedicatedCipher.decrypt(newEnvelope, aad)).toBe(
+        'Prompt dedicado v1',
+      );
+    } finally {
+      if (originalDedicated !== undefined) {
+        process.env.AGENT_CONFIG_ENCRYPTION_KEYS = originalDedicated;
+      }
+    }
+  });
+
   it('throws SecretEncryptionNotConfiguredError when key is missing or invalid length', () => {
     const originalEnv = process.env.AGENT_CONFIG_ENCRYPTION_KEYS;
+    const originalJwt = process.env.JWT_SECRET;
     delete process.env.AGENT_CONFIG_ENCRYPTION_KEYS;
+    delete process.env.JWT_SECRET;
 
     try {
       const missingCipher = createCipherWithEnv({});
@@ -117,6 +188,9 @@ describe('AesGcmSecretsCipherService', () => {
     } finally {
       if (originalEnv !== undefined) {
         process.env.AGENT_CONFIG_ENCRYPTION_KEYS = originalEnv;
+      }
+      if (originalJwt !== undefined) {
+        process.env.JWT_SECRET = originalJwt;
       }
     }
   });

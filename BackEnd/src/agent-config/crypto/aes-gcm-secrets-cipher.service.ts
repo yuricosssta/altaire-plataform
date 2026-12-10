@@ -1,12 +1,20 @@
 import { Injectable } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
-import { createCipheriv, createDecipheriv, randomBytes } from 'crypto';
+import {
+  createCipheriv,
+  createDecipheriv,
+  hkdfSync,
+  randomBytes,
+} from 'crypto';
 import { EncryptedSecretEnvelope } from '../schemas/models/agent-config.interface';
 import { SecretsCipherPort } from './secrets-cipher.port';
 
 const AES_256_KEY_BYTES = 32;
 const GCM_IV_BYTES = 12;
 const GCM_AUTH_TAG_BYTES = 16;
+const JWT_FALLBACK_KEY_VERSION = 'jwt-v1';
+const JWT_HKDF_SALT = 'altaire:agent-config:hkdf-salt:v1';
+const JWT_HKDF_INFO = 'altaire:agent-config:aes-256-gcm:jwt-fallback';
 
 export class SecretEncryptionNotConfiguredError extends Error {
   constructor(message = 'Criptografia de segredos não configurada.') {
@@ -34,7 +42,19 @@ export class AesGcmSecretsCipherService extends SecretsCipherPort {
     return typeof raw === 'string' && raw.trim() ? raw.trim() : undefined;
   }
 
-  private parseKeyRing(): Map<string, Buffer> {
+  private deriveKeyFromJwtSecret(jwtSecret: string): Buffer {
+    return Buffer.from(
+      hkdfSync(
+        'sha256',
+        Buffer.from(jwtSecret, 'utf8'),
+        Buffer.from(JWT_HKDF_SALT, 'utf8'),
+        Buffer.from(JWT_HKDF_INFO, 'utf8'),
+        AES_256_KEY_BYTES,
+      ),
+    );
+  }
+
+  private parseDedicatedKeyRing(): Map<string, Buffer> {
     const rawKeys = this.getConfigValue('AGENT_CONFIG_ENCRYPTION_KEYS');
     const ring = new Map<string, Buffer>();
     if (!rawKeys) {
@@ -90,6 +110,18 @@ export class AesGcmSecretsCipherService extends SecretsCipherPort {
     return ring;
   }
 
+  private parseKeyRing(): Map<string, Buffer> {
+    const ring = this.parseDedicatedKeyRing();
+    const jwtSecret = this.getConfigValue('JWT_SECRET');
+    if (jwtSecret && !ring.has(JWT_FALLBACK_KEY_VERSION)) {
+      ring.set(
+        JWT_FALLBACK_KEY_VERSION,
+        this.deriveKeyFromJwtSecret(jwtSecret),
+      );
+    }
+    return ring;
+  }
+
   private decodeAndValidateKey(encodedKey: string): Buffer {
     const keyBuf = Buffer.from(encodedKey.trim(), 'base64');
     if (keyBuf.length !== AES_256_KEY_BYTES) {
@@ -101,16 +133,28 @@ export class AesGcmSecretsCipherService extends SecretsCipherPort {
   }
 
   getActiveKeyVersion(): string {
-    const configured = this.getConfigValue('AGENT_CONFIG_ACTIVE_KEY_VERSION');
-    if (configured) {
-      return configured;
+    const hasDedicatedKeys = Boolean(
+      this.getConfigValue('AGENT_CONFIG_ENCRYPTION_KEYS'),
+    );
+
+    if (hasDedicatedKeys) {
+      const configured = this.getConfigValue('AGENT_CONFIG_ACTIVE_KEY_VERSION');
+      if (configured) {
+        return configured;
+      }
+      const dedicatedRing = this.parseDedicatedKeyRing();
+      const firstKey = dedicatedRing.keys().next().value;
+      if (!firstKey) {
+        throw new SecretEncryptionNotConfiguredError();
+      }
+      return firstKey;
     }
-    const ring = this.parseKeyRing();
-    const firstKey = ring.keys().next().value;
-    if (!firstKey) {
-      throw new SecretEncryptionNotConfiguredError();
+
+    if (this.getConfigValue('JWT_SECRET')) {
+      return JWT_FALLBACK_KEY_VERSION;
     }
-    return firstKey;
+
+    throw new SecretEncryptionNotConfiguredError();
   }
 
   isConfigured(): boolean {
