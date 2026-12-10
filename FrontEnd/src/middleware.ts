@@ -8,4 +8,4 @@ export function middleware() {
   return NextResponse.next();
 }
 
-export const config = { matcher: ["/preview/agentes", "/dashboard/configuracoes/agentes"] };
+export const config = { matcher: ["/preview/agentes"] };

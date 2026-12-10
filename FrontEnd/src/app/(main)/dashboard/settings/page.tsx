@@ -131,6 +131,16 @@ export default function GeneralSettingsPage() {
   const authUser = useSelector((state: RootState) => state.auth?.user);
   const profile = useSelector((state: RootState) => state.user?.profile);
   const profileRecord = profile as Record<string, unknown> | null;
+  const normalizedRole = String(
+    currentOrg?.role || authUser?.role || "member"
+  ).toUpperCase();
+  const authUserRole = String(authUser?.role || "").toUpperCase();
+  const isAltaireAdmin =
+    normalizedRole === "OWNER" ||
+    normalizedRole === "ADMIN" ||
+    authUserRole === "OWNER" ||
+    authUserRole === "ADMIN" ||
+    Boolean(profileRecord?.isAdmin);
 
   const orgObject =
     currentOrg?.organizationId && typeof currentOrg.organizationId === "object"
@@ -647,13 +657,13 @@ export default function GeneralSettingsPage() {
               <span>Identidade & Timbrado</span>
             </button>
 
-            {process.env.NODE_ENV === "development" ? (
+            {isAltaireAdmin ? (
               <Link
                 href="/dashboard/configuracoes/agentes"
                 prefetch={false}
                 className="inline-flex min-h-[2.625rem] items-center gap-2 rounded-la-md border border-la-border-gold/55 bg-la-gold-faint px-4 py-2 font-la-sans text-xs font-semibold text-la-gold-light transition-colors hover:border-la-gold hover:bg-la-gold hover:text-la-text-inverse focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-la-gold"
               >
-                <span>Agentes</span>
+                <span>Central de Agentes</span>
               </Link>
             ) : null}
 

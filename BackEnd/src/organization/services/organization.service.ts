@@ -835,4 +835,64 @@ export class OrganizationService {
 
     return updated;
   }
+
+  /**
+   * Resolve no servidor (MongoDB + env) se o usuário autenticado é OWNER ou ADMIN
+   * da organização canônica "Altaire". Nunca confia em claims ou headers do cliente.
+   */
+  async resolveAltaireAdminIdentity(userId: string): Promise<{
+    organizationId: string;
+    userId: string;
+    email: string;
+    role: 'OWNER' | 'ADMIN';
+  } | null> {
+    const normalizedUserId = String(userId || '').trim();
+    if (!normalizedUserId || !(Types.ObjectId as any).isValid(normalizedUserId)) {
+      return null;
+    }
+
+    let userDoc: any = null;
+    try {
+      userDoc = await this.usersService.findById(normalizedUserId);
+    } catch {
+      return null;
+    }
+
+    if (!userDoc || !userDoc.email) {
+      return null;
+    }
+
+    const altaireOrg = await this.getCanonicalAltaireOrganization();
+    const resolvedEmail = String(userDoc.email).trim().toLowerCase();
+    const envRole = resolveAltaireRoleByEmail(resolvedEmail);
+
+    if (envRole === 'OWNER' || envRole === 'ADMIN') {
+      return {
+        organizationId: String(altaireOrg._id),
+        userId: String(userDoc._id || userDoc.id || normalizedUserId),
+        email: resolvedEmail,
+        role: envRole,
+      };
+    }
+
+    const membership = await this.memberModel
+      .findOne({
+        organizationId: new (Types.ObjectId as any)(String(altaireOrg._id)),
+        userId: new (Types.ObjectId as any)(
+          String(userDoc._id || userDoc.id || normalizedUserId),
+        ),
+      })
+      .exec();
+
+    if (membership?.role === 'OWNER' || membership?.role === 'ADMIN') {
+      return {
+        organizationId: String(altaireOrg._id),
+        userId: String(userDoc._id || userDoc.id || normalizedUserId),
+        email: resolvedEmail,
+        role: membership.role,
+      };
+    }
+
+    return null;
+  }
 }

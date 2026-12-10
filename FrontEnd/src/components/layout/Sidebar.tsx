@@ -8,6 +8,7 @@ import { useDispatch, useSelector } from "react-redux";
 import { AnimatePresence, motion } from "motion/react";
 import {
   BookOpen,
+  Bot,
   Building2,
   Calendar,
   Check,
@@ -94,9 +95,12 @@ export function Sidebar({
   const isClientRole = normalizedRole === "CLIENT";
   const isExternalRole = normalizedRole === "EXTERNAL";
   const isRestrictedRole = isClientRole || isExternalRole;
+  const authUserRole = String(authUser?.role || "").toUpperCase();
   const isAltaireAdmin =
     normalizedRole === "OWNER" ||
     normalizedRole === "ADMIN" ||
+    authUserRole === "OWNER" ||
+    authUserRole === "ADMIN" ||
     Boolean(profileRecord?.isAdmin);
   const userPlan = String(profileRecord?.plan || "FREE").toUpperCase();
   const canCreateCompany =
@@ -336,20 +340,36 @@ export function Sidebar({
               ) : null}
 
               {isAltaireAdmin ? (
-                <Link
-                  href="/dashboard/master-admin"
-                  onClick={() => {
-                    closeAccountMenu();
-                    if (mobileMode && onCloseMobile) onCloseMobile();
-                  }}
-                  className="flex items-center gap-2.5 rounded-la-md px-2.5 py-2 font-la-sans text-[0.75rem] font-medium text-la-gold-light transition-colors hover:bg-la-gold-faint"
-                >
-                  <ShieldAlert
-                    aria-hidden="true"
-                    className="h-3.5 w-3.5 text-la-gold"
-                  />
-                  <span>Painel Master Admin</span>
-                </Link>
+                <>
+                  <Link
+                    href="/dashboard/configuracoes/agentes"
+                    onClick={() => {
+                      closeAccountMenu();
+                      if (mobileMode && onCloseMobile) onCloseMobile();
+                    }}
+                    className="flex items-center gap-2.5 rounded-la-md px-2.5 py-2 font-la-sans text-[0.75rem] font-medium text-la-gold-light transition-colors hover:bg-la-gold-faint"
+                  >
+                    <Bot
+                      aria-hidden="true"
+                      className="h-3.5 w-3.5 text-la-gold"
+                    />
+                    <span>Central de Agentes</span>
+                  </Link>
+                  <Link
+                    href="/dashboard/master-admin"
+                    onClick={() => {
+                      closeAccountMenu();
+                      if (mobileMode && onCloseMobile) onCloseMobile();
+                    }}
+                    className="flex items-center gap-2.5 rounded-la-md px-2.5 py-2 font-la-sans text-[0.75rem] font-medium text-la-gold-light transition-colors hover:bg-la-gold-faint"
+                  >
+                    <ShieldAlert
+                      aria-hidden="true"
+                      className="h-3.5 w-3.5 text-la-gold"
+                    />
+                    <span>Painel Master Admin</span>
+                  </Link>
+                </>
               ) : null}
             </div>
 

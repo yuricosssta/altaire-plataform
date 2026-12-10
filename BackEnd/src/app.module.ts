@@ -13,6 +13,7 @@ import { SharedModule } from './shared/shared.module';
 import { EditorialModule } from './editorial/editorial.module';
 import { CompanyModule } from './company/company.module';
 import { BrandModule } from './brand/brand.module';
+import { AgentConfigModule } from './agent-config/agent-config.module';
 
 @Module({
   imports: [
@@ -39,6 +40,7 @@ import { BrandModule } from './brand/brand.module';
     BrandModule,
     StorageModule,
     SharedModule,
+    AgentConfigModule,
   ],
   controllers: [AppController],
   providers: [AppService], // { provide: APP_GUARD, useClass: AuthGuard }],
