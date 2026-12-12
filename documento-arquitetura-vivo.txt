@@ -1,3 +1,13 @@
+## CORREÇÃO DE LOOP DE RECARREGAMENTO EM `AgentDetails` E VALIDAÇÃO DOCKER DO FRONTEND - 12/12/2026 ##
+Resumo Técnico — Estabilização do Drawer de Configuração de Agentes (`AgentCatalog` / `AgentDetails`) e Verificação `typecheck` + `build` do Next.js em Container:
+
+1. Correção de Loop Infinito e Reset de Instruções (`FrontEnd/src/features/agent-catalog/AgentCatalog.tsx`, `AgentDetails.tsx`):
+   - `AgentCatalog.tsx`: substituída a arrow function inline passada em `onAgentUpdated` pelo repasse direto da referência estável `onAgentUpdated={onAgentUpdated}`, eliminando re-criações de callback a cada render.
+   - `AgentDetails.tsx`: estabilizado `onAgentUpdated` via `useRef` (`onAgentUpdatedRef`), removido `onAgentUpdated` das dependências de `loadDetail` e adicionado controle `{ syncMetadata, notifyParent }` para que atualizações da trilha de auditoria em `handleRevealSecrets`, `handleSaveDraft` e `handleDiscardDraft` não disparem re-renders cíclicos nem executem o cleanup `setRevealed(null)` no editor aberto.
+
+2. Validação do FrontEnd via Container Docker (`docker-compose.dev.yml`):
+   - Executados no serviço `frontend` (`--rm --no-deps`) com código `0`: `pnpm typecheck` (`tsc --noEmit`) e `pnpm build` (`next build` Next.js 15.4.10), validando tipagem, lint e build de produção incluindo `/dashboard/configuracoes/agentes` e o `middleware`.
+
 ## CAMADA LLM REAL (DE-06), CLIENTE OPENROUTER ZDR E ROLLOUT GRADUAL NOS 7 AGENTES CANÔNICOS - 10/12/2026 ##
 Resumo Técnico — Módulo `AiModule` (`LlmClientPort` + `AgentLlmExecutorService`), Contratos Zod de Saída e Wrappers `Routed*Generator` no `EditorialModule`:
 

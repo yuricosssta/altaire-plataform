@@ -424,7 +424,7 @@ export function AgentCatalog({
             <AgentDetails
               key={selectedAgent.agentKey}
               agent={selectedAgent}
-              onAgentUpdated={(updated) => onAgentUpdated?.(updated)}
+              onAgentUpdated={onAgentUpdated}
               onCloseAutoFocus={(event) => {
                 event.preventDefault();
                 const trigger = detailsTrigger.current;
