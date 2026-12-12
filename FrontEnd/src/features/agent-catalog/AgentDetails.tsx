@@ -18,7 +18,7 @@ import {
   X,
 } from "lucide-react";
 import { motion, useReducedMotion } from "motion/react";
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
 import { ConfirmActionDialog } from "@/components/ui/ConfirmActionDialog";
 import {
@@ -72,9 +72,14 @@ export function AgentDetails({
 }: {
   readonly agent: AgentConfigListItem;
   readonly onCloseAutoFocus: (event: Event) => void;
-  readonly onAgentUpdated: (updated: AgentConfigListItem) => void;
+  readonly onAgentUpdated?: (updated: AgentConfigListItem) => void;
 }) {
   const reduceMotion = useReducedMotion();
+  const onAgentUpdatedRef = useRef(onAgentUpdated);
+
+  useEffect(() => {
+    onAgentUpdatedRef.current = onAgentUpdated;
+  }, [onAgentUpdated]);
 
   const [detail, setDetail] = useState<AgentDetailResponse | null>(null);
   const [isLoadingDetail, setIsLoadingDetail] = useState(true);
@@ -118,22 +123,29 @@ export function AgentDetails({
     setLlmModeInput(item.llmExecutionMode);
   }, []);
 
-  const loadDetail = useCallback(async () => {
-    try {
-      setIsLoadingDetail(true);
-      setDetailError(null);
-      const res = await agentConfigService.getAgentDetail(agent.agentKey);
-      setDetail(res);
-      syncMetadataForm(res.agent);
-      onAgentUpdated(res.agent);
-    } catch (err) {
-      setDetailError(
-        extractApiError(err, "Erro ao carregar detalhes do agente."),
-      );
-    } finally {
-      setIsLoadingDetail(false);
-    }
-  }, [agent.agentKey, onAgentUpdated, syncMetadataForm]);
+  const loadDetail = useCallback(
+    async (options?: { syncMetadata?: boolean; notifyParent?: boolean }) => {
+      try {
+        setIsLoadingDetail(true);
+        setDetailError(null);
+        const res = await agentConfigService.getAgentDetail(agent.agentKey);
+        setDetail(res);
+        if (options?.syncMetadata !== false) {
+          syncMetadataForm(res.agent);
+        }
+        if (options?.notifyParent) {
+          onAgentUpdatedRef.current?.(res.agent);
+        }
+      } catch (err) {
+        setDetailError(
+          extractApiError(err, "Erro ao carregar detalhes do agente."),
+        );
+      } finally {
+        setIsLoadingDetail(false);
+      }
+    },
+    [agent.agentKey, syncMetadataForm],
+  );
 
   useEffect(() => {
     void loadDetail();
@@ -144,7 +156,7 @@ export function AgentDetails({
       setDraftNotes("");
       setPublishSummary("");
     };
-  }, [loadDetail]);
+  }, [agent.agentKey, loadDetail]);
 
   const currentAgent = detail?.agent ?? agent;
   const versions: readonly AgentVersionSummary[] = detail?.versions ?? [];
@@ -177,7 +189,7 @@ export function AgentDetails({
       const secrets = await agentConfigService.revealSecrets(agent.agentKey);
       setRevealed(secrets);
       hydrateDraftEditor(secrets);
-      await loadDetail();
+      await loadDetail({ syncMetadata: false, notifyParent: false });
     } catch (err) {
       toast.error(
         extractApiError(err, "Não foi possível descriptografar as instruções."),
@@ -203,7 +215,7 @@ export function AgentDetails({
         skillSummary: skillSummaryInput.trim(),
         llmExecutionMode: llmModeInput,
       });
-      onAgentUpdated(updated);
+      onAgentUpdatedRef.current?.(updated);
       await loadDetail();
       toast.success("Metadados atualizados.");
     } catch (err) {
@@ -220,7 +232,7 @@ export function AgentDetails({
       const updated = await agentConfigService.updateMetadata(agent.agentKey, {
         isActive: nextActive,
       });
-      onAgentUpdated(updated);
+      onAgentUpdatedRef.current?.(updated);
       await loadDetail();
       toast.success(
         nextActive
@@ -288,7 +300,7 @@ export function AgentDetails({
         llmParams,
         notes: draftNotes.trim() || undefined,
       });
-      onAgentUpdated(updated);
+      onAgentUpdatedRef.current?.(updated);
       setRevealed((prev) => ({
         agentKey: agent.agentKey,
         published: prev?.published,
@@ -300,7 +312,7 @@ export function AgentDetails({
           updatedAt: updated.draftUpdatedAt || new Date().toISOString(),
         },
       }));
-      await loadDetail();
+      await loadDetail({ syncMetadata: false, notifyParent: false });
       toast.success("Rascunho criptografado salvo.");
       return true;
     } catch (err) {
@@ -318,7 +330,7 @@ export function AgentDetails({
         changeSummary: publishSummary.trim() || undefined,
       });
       setDetail(result);
-      onAgentUpdated(result.agent);
+      onAgentUpdatedRef.current?.(result.agent);
       setPublishSummary("");
       setConfirmPublishOpen(false);
       const publishedInstructions = draftInstructions.trim();
@@ -354,7 +366,7 @@ export function AgentDetails({
     try {
       setIsDiscarding(true);
       const updated = await agentConfigService.discardDraft(agent.agentKey);
-      onAgentUpdated(updated);
+      onAgentUpdatedRef.current?.(updated);
       setConfirmDiscardOpen(false);
       const nextRevealed: AgentRevealedSecrets = {
         agentKey: agent.agentKey,
@@ -362,7 +374,7 @@ export function AgentDetails({
       };
       setRevealed(nextRevealed);
       hydrateDraftEditor(nextRevealed);
-      await loadDetail();
+      await loadDetail({ syncMetadata: false, notifyParent: false });
       toast.success("Rascunho descartado.");
     } catch (err) {
       toast.error(extractApiError(err, "Erro ao descartar rascunho."));
@@ -379,7 +391,7 @@ export function AgentDetails({
         targetVersionNumber: rollbackTarget.versionNumber,
       });
       setDetail(result);
-      onAgentUpdated(result.agent);
+      onAgentUpdatedRef.current?.(result.agent);
       setRollbackTarget(null);
       if (revealed) {
         handleHideSecrets();
