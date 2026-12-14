@@ -1,34 +1,30 @@
-//src/app/(main)/dashboard/settings/page.tsx
 "use client";
 
-import React, { useState } from "react";
-import { useDispatch } from "react-redux";
-import { AppDispatch } from "@/lib/redux/store";
-import { logout } from "@/lib/redux/slices/authSlice";
-import { clearOrganizationState } from "@/lib/redux/slices/organizationSlice";
-import { DataManagement } from "@/components/dashboard/settings/DataManagement";
-import { LogOut, Palette, X } from "lucide-react";
-import { BrandingSettings } from "@/components/dashboard/settings/BrandingSettings";
+import React from "react";
 import { StorageManagement } from "@/components/dashboard/settings/StorageManagement";
 
 export default function StorageManagementPage() {
-  const dispatch = useDispatch<AppDispatch>();
-
-
   return (
-    <div className="max-w-4xl mx-auto w-full flex flex-col space-y-10 text-foreground pb-10">
-
-      {/* Cabeçalho */}
-      <div className="border-b border-border pb-6 pt-2">
-        <h1 className="text-2xl font-bold tracking-tight">Configurações Gerais</h1>
-        <p className="text-sm text-muted-foreground mt-1">
-          Ajustes globais do sistema e gestão de dados sensíveis.
+    <div
+      data-la-surface="dark"
+      className="mx-auto flex w-full max-w-5xl flex-col gap-6 pb-16 text-la-text-primary"
+    >
+      <header className="relative overflow-hidden rounded-la-xl border border-white/10 bg-[#0B0F18]/90 p-6 shadow-[0_20px_50px_rgba(0,0,0,0.65)]">
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-x-10 top-0 h-px bg-[image:var(--la-gradient-border-gold-top)]"
+        />
+        <h1 className="font-la-sans text-2xl font-bold tracking-tight text-la-text-primary">
+          Gestão de Armazenamento
+        </h1>
+        <p className="mt-1 font-la-sans text-sm text-la-text-secondary">
+          Acompanhe o uso de armazenamento e os arquivos enviados pela equipe.
         </p>
-      </div>
+      </header>
 
-      <div className="flex flex-col space-y-8">
+      <section className="rounded-la-xl border border-white/10 bg-[#0B0F18]/90 p-6">
         <StorageManagement />
-      </div>
+      </section>
     </div>
   );
 }

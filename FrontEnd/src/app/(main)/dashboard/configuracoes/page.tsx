@@ -1,2 +1,5 @@
-// FrontEnd/src/app/(main)/dashboard/configuracoes/page.tsx
-export { default } from "../settings/page";
+import { redirect } from "next/navigation";
+
+export default function LegacyConfiguracoesRedirectPage() {
+  redirect("/dashboard/conta");
+}

@@ -5,6 +5,8 @@ import Link from "next/link";
 import { AnimatePresence, motion } from "motion/react";
 import {
   BookOpen,
+  Bot,
+  Building2,
   ChevronsUpDown,
   FolderArchive,
   FolderKanban,
@@ -13,7 +15,7 @@ import {
   PanelLeftClose,
   PanelLeftOpen,
   Radar,
-  Settings,
+  ShieldAlert,
   X,
 } from "lucide-react";
 import { clsx } from "clsx";
@@ -27,7 +29,9 @@ export type SidebarNavItem = {
     | "projetos-editoriais"
     | "biblioteca-de-conteudo"
     | "assets-e-arquivos"
-    | "configuracoes";
+    | "empresa-configuracoes"
+    | "altaire-agentes"
+    | "altaire-usuarios";
   readonly label: string;
   readonly shortLabel: string;
   readonly description: string;
@@ -76,7 +80,7 @@ export const SIDEBAR_GROUPS: readonly SidebarSectionGroup[] = [
   },
   {
     groupId: "execucao-e-biblioteca",
-    groupLabel: "EXECUÇÃO & BIBLIOTECA",
+    groupLabel: "EXECUÇÃO E BIBLIOTECA",
     items: [
       {
         id: "biblioteca-de-conteudo",
@@ -93,7 +97,7 @@ export const SIDEBAR_GROUPS: readonly SidebarSectionGroup[] = [
       },
       {
         id: "assets-e-arquivos",
-        label: "Assets & Arquivos",
+        label: "Assets e Arquivos",
         shortLabel: "Assets",
         description: "Identidade visual, fotos, B-rolls, provas e PDFs",
         href: WORKSPACE_ROUTES.assetsArquivos,
@@ -108,29 +112,52 @@ export const SIDEBAR_GROUPS: readonly SidebarSectionGroup[] = [
     ],
   },
   {
-    groupId: "conta",
-    groupLabel: "CONTA",
+    groupId: "empresa",
+    groupLabel: "EMPRESA",
     items: [
       {
-        id: "configuracoes",
-        label: "Configurações",
-        shortLabel: "Ajustes",
-        description: "Perfil, plano, preferências e membros da equipe",
-        href: WORKSPACE_ROUTES.configuracoes,
-        matchPrefixes: [
-          "/dashboard/settings",
-          "/dashboard/configuracoes",
-          "/configuracoes",
-          "/account",
-          "/dashboard/people",
-          "/dashboard/rh",
-          "/dashboard/master-admin",
-        ],
-        icon: Settings,
+        id: "empresa-configuracoes",
+        label: "Configurações da Empresa",
+        shortLabel: "Empresa",
+        description: "Dados, timbrado, marcas, membros e portabilidade",
+        href: WORKSPACE_ROUTES.empresa,
+        matchPrefixes: ["/dashboard/empresa", "/dashboard/people"],
+        icon: Building2,
       },
     ],
   },
 ] as const;
+
+export const ALTAIRE_ADMIN_GROUP: SidebarSectionGroup = {
+  groupId: "altaire",
+  groupLabel: "ALTAIRE",
+  items: [
+    {
+      id: "altaire-agentes",
+      label: "Agentes de IA",
+      shortLabel: "Agentes",
+      description: "Catálogo, modelos, prompts e credenciais de IA",
+      href: WORKSPACE_ROUTES.altaireAgentes,
+      matchPrefixes: [
+        "/dashboard/altaire/agentes",
+        "/dashboard/configuracoes/agentes",
+      ],
+      icon: Bot,
+    },
+    {
+      id: "altaire-usuarios",
+      label: "Usuários e Planos",
+      shortLabel: "Usuários",
+      description: "Governança global de usuários e assinaturas",
+      href: WORKSPACE_ROUTES.altaireUsuarios,
+      matchPrefixes: [
+        "/dashboard/altaire/usuarios",
+        "/dashboard/master-admin",
+      ],
+      icon: ShieldAlert,
+    },
+  ],
+};
 
 export function isSidebarItemActive(
   pathname: string,
@@ -412,7 +439,7 @@ export function SidebarView({
                     );
 
                     if (preview) {
-                      if (item.id !== "configuracoes") {
+                      if (item.id !== "altaire-agentes") {
                         return (
                           <div key={item.id} role="link" aria-label={itemTitle} aria-disabled="true" title={itemTitle} className={clsx(itemClass, "cursor-default opacity-70")}>
                             {itemContent}
@@ -426,7 +453,7 @@ export function SidebarView({
                           </a>
                           {!collapsed && (
                             <a href={preview.agentsHref} aria-current="page" className="ml-5 rounded-la-xs border-l border-la-border-gold py-1.5 pl-3 font-la-sans text-xs font-semibold text-la-text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-la-gold-light" onClick={mobileMode ? onCloseMobile : undefined}>
-                              Agentes
+                              Agentes de IA
                             </a>
                           )}
                         </div>
@@ -453,7 +480,7 @@ export function SidebarView({
             type="button"
             onClick={onHelp}
             disabled={!onHelp}
-            title={onHelp ? "Ajuda & Suporte Metodológico" : "Ajuda & Suporte fora da prévia"}
+            title={onHelp ? "Ajuda e Suporte Metodológico" : "Ajuda e Suporte fora da prévia"}
             className={clsx(
               "flex items-center rounded-la-lg border border-transparent text-la-text-secondary transition-colors hover:border-white/8 hover:bg-white/[0.035] hover:text-la-text-primary",
               preview && "pointer-events-none opacity-65",
@@ -469,7 +496,7 @@ export function SidebarView({
               />
               {!collapsed ? (
                 <span className="font-la-sans text-[0.8125rem]">
-                  Ajuda & Suporte
+                  Ajuda e Suporte
                 </span>
               ) : null}
             </span>

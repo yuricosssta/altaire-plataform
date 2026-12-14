@@ -73,17 +73,25 @@ function MainDashboardShellInner({
   const hasCompanies = companies.length > 0;
   const isNoCompanyPage =
     pathname === "/sem-empresa" || pathname.startsWith("/sem-empresa/");
+  const isAccountPage =
+    pathname === "/dashboard/conta" || pathname.startsWith("/dashboard/conta/");
   const isMasterAdminPage = pathname.startsWith("/dashboard/master-admin");
   const isAltaireAgentsPage = pathname.startsWith(
     "/dashboard/configuracoes/agentes"
   );
-  const isAltaireAdminRoute = isMasterAdminPage || isAltaireAgentsPage;
+  const isAltaireAdminRoute =
+    pathname === "/dashboard/altaire" ||
+    pathname.startsWith("/dashboard/altaire/") ||
+    isMasterAdminPage ||
+    isAltaireAgentsPage;
   const isCheckingCompanies =
     !isNoCompanyPage &&
+    !isAccountPage &&
     !(isAltaireAdmin && isAltaireAdminRoute) &&
     (companyStatus === "idle" || companyStatus === "loading");
   const mustBlockWithoutCompany =
     !isNoCompanyPage &&
+    !isAccountPage &&
     !(isAltaireAdmin && isAltaireAdminRoute) &&
     (companyStatus === "succeeded" || companyStatus === "failed") &&
     !hasCompanies;
@@ -111,14 +119,14 @@ function MainDashboardShellInner({
     }
   }, [currentCompany?._id, dispatch]);
 
-  const isCheckingAgentsPermission =
-    isAltaireAgentsPage && !isAltaireAdmin && !isUserProfileSettled;
-  const mustBlockNonAdminFromAgents =
-    isAltaireAgentsPage && !isAltaireAdmin && isUserProfileSettled;
+  const isCheckingAltairePermission =
+    isAltaireAdminRoute && !isAltaireAdmin && !isUserProfileSettled;
+  const mustBlockNonAdminFromAltaire =
+    isAltaireAdminRoute && !isAltaireAdmin && isUserProfileSettled;
 
   useEffect(() => {
-    if (mustBlockNonAdminFromAgents) {
-      router.replace("/dashboard");
+    if (mustBlockNonAdminFromAltaire) {
+      router.replace(hasCompanies ? "/dashboard" : "/sem-empresa");
       return;
     }
 
@@ -127,7 +135,12 @@ function MainDashboardShellInner({
       return;
     }
 
-    if (companyStatus === "succeeded" && hasCompanies && !isNoCompanyPage) {
+    if (
+      companyStatus === "succeeded" &&
+      hasCompanies &&
+      !isNoCompanyPage &&
+      !isAccountPage
+    ) {
       if (isClientRole && !pathname.startsWith("/dashboard/cliente")) {
         router.replace("/dashboard/cliente");
       } else if (isExternalRole && !pathname.startsWith("/dashboard/externo")) {
@@ -135,9 +148,10 @@ function MainDashboardShellInner({
       }
     }
   }, [
-    mustBlockNonAdminFromAgents,
+    mustBlockNonAdminFromAltaire,
     mustBlockWithoutCompany,
     isNoCompanyPage,
+    isAccountPage,
     companyStatus,
     hasCompanies,
     isClientRole,
@@ -203,7 +217,7 @@ function MainDashboardShellInner({
     return <>{children}</>;
   }
 
-  if (isCheckingCompanies || isCheckingAgentsPermission) {
+  if (isCheckingCompanies || isCheckingAltairePermission) {
     return (
       <div
         data-la-surface="dark"
@@ -212,7 +226,7 @@ function MainDashboardShellInner({
         <div className="flex flex-col items-center gap-3 rounded-md border border-border bg-card px-8 py-6 text-center">
           <Loader2 className="h-7 w-7 animate-spin text-primary" />
           <p className="text-sm font-medium text-foreground">
-            {isCheckingAgentsPermission
+            {isCheckingAltairePermission
               ? "Verificando permissões..."
               : "Carregando suas empresas..."}
           </p>
@@ -221,7 +235,7 @@ function MainDashboardShellInner({
     );
   }
 
-  if (mustBlockWithoutCompany || mustBlockNonAdminFromAgents) {
+  if (mustBlockWithoutCompany || mustBlockNonAdminFromAltaire) {
     return null;
   }
 
@@ -242,7 +256,7 @@ function MainDashboardShellInner({
           autosaveStatus="saved"
         />}
       banner={<AnimatePresence initial={false}>
-          {showWelcomeMicroBanner && !isRestrictedRole ? (
+          {showWelcomeMicroBanner && !isRestrictedRole && hasCompanies ? (
             <motion.div
               initial={{ opacity: 0, height: 0 }}
               animate={{ opacity: 1, height: "auto" }}

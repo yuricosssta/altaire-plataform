@@ -2,7 +2,11 @@
 
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { HeaderView } from "@/components/layout/Header";
-import { SidebarView } from "@/components/layout/SidebarView";
+import {
+  ALTAIRE_ADMIN_GROUP,
+  SIDEBAR_GROUPS,
+  SidebarView,
+} from "@/components/layout/SidebarView";
 import { WorkspaceShell } from "@/components/layout/WorkspaceShell";
 import { WORKSPACE_ROUTES } from "@/lib/constants/routes";
 
@@ -38,7 +42,8 @@ export function PreviewShell({
       preview
       sidebar={(
         <SidebarView
-          pathname={WORKSPACE_ROUTES.configuracoes}
+          pathname={WORKSPACE_ROUTES.altaireAgentes}
+          groups={[...SIDEBAR_GROUPS, ALTAIRE_ADMIN_GROUP]}
           activeCompanyName={workspaceName}
           activeCompanyBadge={workspaceBadge}
           companyLabel="Altaire · Ambiente local"
@@ -54,7 +59,7 @@ export function PreviewShell({
       )}
       header={(
         <HeaderView
-          breadcrumbs={[{ label: "Configurações" }, { label: "Agentes" }]}
+          breadcrumbs={[{ label: "Plataforma Altaire" }, { label: "Agentes de IA" }]}
           userFullName={userFullName}
           workspaceName={workspaceName}
           onOpenMobileMenu={() => setMobileOpen(true)}

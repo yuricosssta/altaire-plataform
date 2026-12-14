@@ -16,10 +16,11 @@ import {
   ShieldAlert,
   Sparkles,
   Tag,
+  User,
 } from "lucide-react";
 import { toast } from "sonner";
 import LogoBloco from "@/components/LogoBloco";
-import { ROUTES } from "@/lib/constants/routes";
+import { ROUTES, WORKSPACE_ROUTES } from "@/lib/constants/routes";
 import { logout } from "@/lib/redux/slices/authSlice";
 import {
   addBrand,
@@ -265,13 +266,21 @@ export default function SemEmpresaPage() {
               </div>
             ) : null}
 
+            <Link
+              href={WORKSPACE_ROUTES.conta}
+              className="inline-flex min-h-[2.75rem] items-center gap-1.5 rounded-md border border-border bg-card px-3.5 py-2 text-xs font-medium text-foreground transition-colors hover:border-primary hover:text-primary"
+            >
+              <User className="h-3.5 w-3.5" />
+              <span>Minha Conta</span>
+            </Link>
+
             {isAltaireAdmin ? (
               <Link
-                href="/dashboard/master-admin"
+                href={WORKSPACE_ROUTES.altaireUsuarios}
                 className="inline-flex min-h-[2.75rem] items-center gap-1.5 rounded-md border border-primary/40 bg-primary/10 px-3.5 py-2 text-xs font-semibold text-primary transition-colors hover:bg-primary/20"
               >
                 <ShieldAlert className="h-3.5 w-3.5" />
-                <span>Master Admin</span>
+                <span>Plataforma Altaire</span>
               </Link>
             ) : null}
 
