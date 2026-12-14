@@ -1,3 +1,31 @@
+## SEPARAÇÃO DE CONFIGURAÇÕES POR DOMÍNIO (CONTA, EMPRESA E ALTAIRE) E REFINAMENTOS BELEZURA - 14/12/2026 ##
+Resumo Técnico — Reorganização das Configurações em Três Ambientes Explícitos em Português (`/dashboard/conta`, `/dashboard/empresa` e `/dashboard/altaire/*`), Migração de Rotas Legadas, Limpeza de Código Órfão e Correções de UX/Acessibilidade (Design System `--la-*`):
+
+1. Arquitetura de Navegação, Rotas Canônicas e Guardas de Acesso (`FrontEnd/src/lib/constants/routes.ts`, `FrontEnd/src/app/(main)/layout.tsx`, `FrontEnd/src/components/layout/SidebarView.tsx`, `Sidebar.tsx`, `Header.tsx`, `FrontEnd/src/app/(main)/sem-empresa/page.tsx`, `FrontEnd/src/app/preview/agentes/*`):
+   - **Rotas Canônicas (`WORKSPACE_ROUTES` / `ROUTES`):** adicionadas `/dashboard/conta` (`?tab=perfil|seguranca|preferencias`), `/dashboard/empresa` (`?tab=geral|identidade|marcas|membros|dados`), `/dashboard/altaire`, `/dashboard/altaire/agentes` e `/dashboard/altaire/usuarios`, atualizando `NOINDEX_ROUTES`, `INTERNAL_RETURN_TO_ALLOWLIST` e `sanitizeReturnTo`.
+   - **Guardas do Shell (`(main)/layout.tsx`):** liberada `/dashboard/conta` para todos os usuários autenticados (inclusive `CLIENT`, `EXTERNAL` e usuários sem empresa, sem exibir o banner de boas-vindas sem empresa) e mantido o bloqueio exclusivo para `OWNER`/`ADMIN` da Altaire em `/dashboard/altaire/*`. `/sem-empresa/page.tsx` ganhou atalho para `Minha Conta` e link atualizado para `Plataforma Altaire`.
+   - **Pontos de Entrada Contextuais:** pílula do usuário no `Header.tsx` exibe `userFullName` e abre `/dashboard/conta` (com breadcrumbs dedicados por domínio); dropdown do Seletor de Empresa na `Sidebar.tsx` foi limpo para ações exclusivas de empresa (`Nova Empresa`, `Configurações da Empresa` e `Membros & Funções`); `SidebarView.tsx` passou a separar o grupo `EMPRESA` (`/dashboard/empresa`, oculto para restritos e sem empresa) do grupo `ALTAIRE` (`Agentes de IA` e `Usuários & Planos`, visível apenas para `OWNER`/`ADMIN` da Altaire). `PreviewShell.tsx` atualizado para `/dashboard/altaire/agentes`.
+
+2. Domínio 1 — Conta de Usuário (`/dashboard/conta` e `FrontEnd/src/components/settings/account/AccountSettingsWorkspace.tsx`):
+   - **Aba Perfil:** edição explícita ("Salvar alterações" + toast) de nome completo, cargo/posicionamento e síntese de autoridade; e-mail de autenticação exibido como somente leitura com badge do provedor (`Google` / `E-mail e senha`).
+   - **Aba Segurança:** alteração de senha com validação inline vinculada aos campos (`aria-invalid`), switch de `2FA` com salvamento imediato + toast (com rollback em falha) e ação de encerrar sessão com estado `isLoggingOut`.
+   - **Aba Preferências (oculta para `CLIENT`/`EXTERNAL`):** tela inicial pós-login, modo padrão do Studio de Roteirização e 4 alertas editoriais com salvamento imediato + toast.
+
+3. Domínio 2 — Empresa & Marcas (`/dashboard/empresa` e `FrontEnd/src/components/settings/company/*`, `BrandFormModal.tsx`, `BrandingSettings.tsx`):
+   - **Aba Geral (`CompanyGeneralTab.tsx`):** edição cadastral (`name`, `acronym`, `cnpj` com `formatCnpjInput` e botão explícito "Salvar alterações"), plano exibido apenas em caráter informativo (sem CTA SaaS para `/precos`), resumo de uso com *skeletons* de carregamento (`isLoadingMetrics`) e Zona de Risco para exclusão (`ConfirmActionDialog`, restrita a `isCompanyManager`).
+   - **Aba Identidade & Timbrado (`BrandingSettings.tsx`):** editor inline nos tokens `--la-*` para logomarca padrão, cabeçalho e rodapé do papel timbrado da empresa.
+   - **Aba Marcas (`CompanyBrandsTab.tsx`, `BrandFormModal.tsx`, `BrandStoryModal.tsx`):** CRUD de marcas da empresa, upload de `logoUrl` no R2 e editor completo de **Brand Story** por marca (`apiGetBrandStory` / `apiUpsertBrandStory`).
+   - **Abas Membros & Funções e Dados & Portabilidade (`CompanySettingsWorkspace.tsx`):** integram `OrganizationPeople` (absorvendo `/dashboard/people` e aposentando a aba legada de `Organization`) e `DataManagement` (CSV).
+
+4. Domínio 3 — Plataforma Altaire (`/dashboard/altaire/*` e `FrontEnd/src/components/settings/altaire/AltaireUsersAdmin.tsx`):
+   - `altaire/layout.tsx` fornece cabeçalho e sub-navegação compartilhada entre `/dashboard/altaire/agentes` (`AgentCatalogWorkspace`) e `/dashboard/altaire/usuarios` (`AltaireUsersAdmin` nos tokens `--la-*`, removendo a aba de Organizações Legado). `/dashboard/altaire/page.tsx` redireciona para `/dashboard/altaire/agentes`.
+
+5. Migração de Rotas Antigas, Remoção de Legado e Correções Belezura (`FrontEnd/src/lib/utils/imageUpload.ts` e componentes acima):
+   - **Redirects Server-Side Mínimos:** `/dashboard/settings` (preservando equivalência de `?tab=`), `/dashboard/configuracoes`, `/dashboard/configuracoes/agentes`, `/dashboard/people`, `/dashboard/master-admin` e `/preview/agentes`.
+   - **Legado Removido:** `FrontEnd/src/app/(main)/account/**`, `SettingsSidebar.tsx`, `MyProfile.tsx`, `EmailsAndAuth.tsx` e `OrganizationSettings.tsx`; limpeza de imports ociosos e alinhamento `--la-*` em `FrontEnd/src/app/(main)/dashboard/storage/page.tsx`.
+   - **UX e Robustez (Belezura):** criado `validateImageUploadFile` (MIME PNG/JPG/WebP e limite 2 MB) para uploads ao R2; `BrandFormModal` e `BrandStoryModal` migrados para `Dialog` / `DialogContent` (`Escape`, backdrop bloqueado durante envio e *focus trap*) nos tokens `--la-*`; `BrandStoryModal` dividido em 3 abas com tratamento de erro != `404` sem perda de dados e digitação livre de `tagsText`; botão explícito "Trocar Imagem" visível em `BrandingSettings.tsx` para touch/teclado; alvos interativos >= `44px` e `focus-visible:ring-2 focus-visible:ring-la-gold` padronizados.
+   - **Verificação (`FrontEnd`, sem alterações no `BackEnd/`):** `pnpm typecheck`, `pnpm lint` e `pnpm build` executados com código `0` após as alterações finais.
+
 ## CORREÇÃO DE LOOP DE RECARREGAMENTO EM `AgentDetails` E VALIDAÇÃO DOCKER DO FRONTEND - 12/12/2026 ##
 Resumo Técnico — Estabilização do Drawer de Configuração de Agentes (`AgentCatalog` / `AgentDetails`) e Verificação `typecheck` + `build` do Next.js em Container:
 

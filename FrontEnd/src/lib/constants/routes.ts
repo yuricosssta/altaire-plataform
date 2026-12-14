@@ -33,14 +33,29 @@ export const WORKSPACE_ROUTES = {
   onboardingEditorial: "/dashboard/editorial?onboarding=true",
   bibliotecaConteudo: "/dashboard/publicacoes",
   assetsArquivos: "/dashboard/armazenamento",
-  configuracoes: "/dashboard/settings",
-  configuracoesAlternativa: "/dashboard/configuracoes",
+  conta: "/dashboard/conta",
+  contaTab: (tab: "perfil" | "seguranca" | "preferencias") =>
+    `/dashboard/conta?tab=${tab}`,
+  empresa: "/dashboard/empresa",
+  empresaTab: (
+    tab: "geral" | "identidade" | "marcas" | "membros" | "dados"
+  ) => `/dashboard/empresa?tab=${tab}`,
+  altaire: "/dashboard/altaire",
+  altaireAgentes: "/dashboard/altaire/agentes",
+  altaireUsuarios: "/dashboard/altaire/usuarios",
+  configuracoes: "/dashboard/conta",
+  configuracoesAlternativa: "/dashboard/empresa",
   portalCliente: "/dashboard/cliente",
   portalExterno: "/dashboard/externo",
   semEmpresa: "/sem-empresa",
   configuracoesTab: (
     tab: "perfil" | "plano" | "preferencias" | "membros"
-  ) => `/dashboard/settings?tab=${tab}`,
+  ) => {
+    if (tab === "membros") return "/dashboard/empresa?tab=membros";
+    if (tab === "plano") return "/dashboard/empresa?tab=geral";
+    if (tab === "preferencias") return "/dashboard/conta?tab=preferencias";
+    return "/dashboard/conta?tab=perfil";
+  },
   projectWorkspace: (projectId: string) => `/dashboard/editorial/${projectId}`,
   projectTab: (
     projectId: string,
@@ -159,6 +174,11 @@ export const ROUTES = {
   painelDoDia: WORKSPACE_ROUTES.painelDoDia,
   bibliotecaConteudo: WORKSPACE_ROUTES.bibliotecaConteudo,
   assetsArquivos: WORKSPACE_ROUTES.assetsArquivos,
+  conta: WORKSPACE_ROUTES.conta,
+  empresa: WORKSPACE_ROUTES.empresa,
+  altaire: WORKSPACE_ROUTES.altaire,
+  altaireAgentes: WORKSPACE_ROUTES.altaireAgentes,
+  altaireUsuarios: WORKSPACE_ROUTES.altaireUsuarios,
   configuracoes: WORKSPACE_ROUTES.configuracoes,
   configuracoesAlternativa: WORKSPACE_ROUTES.configuracoesAlternativa,
   portalCliente: WORKSPACE_ROUTES.portalCliente,
@@ -391,6 +411,11 @@ export const NOINDEX_ROUTES = [
   ACTIVATION_ROUTES.strategicCenter,
   WORKSPACE_ROUTES.bibliotecaConteudo,
   WORKSPACE_ROUTES.assetsArquivos,
+  WORKSPACE_ROUTES.conta,
+  WORKSPACE_ROUTES.empresa,
+  WORKSPACE_ROUTES.altaire,
+  WORKSPACE_ROUTES.altaireAgentes,
+  WORKSPACE_ROUTES.altaireUsuarios,
   WORKSPACE_ROUTES.configuracoes,
   WORKSPACE_ROUTES.configuracoesAlternativa,
   WORKSPACE_ROUTES.semEmpresa,
@@ -478,6 +503,11 @@ const INTERNAL_RETURN_TO_ALLOWLIST: ReadonlySet<string> = new Set([
   WORKSPACE_ROUTES.onboardingEditorial,
   WORKSPACE_ROUTES.bibliotecaConteudo,
   WORKSPACE_ROUTES.assetsArquivos,
+  WORKSPACE_ROUTES.conta,
+  WORKSPACE_ROUTES.empresa,
+  WORKSPACE_ROUTES.altaire,
+  WORKSPACE_ROUTES.altaireAgentes,
+  WORKSPACE_ROUTES.altaireUsuarios,
   WORKSPACE_ROUTES.configuracoes,
   WORKSPACE_ROUTES.configuracoesAlternativa,
   WORKSPACE_ROUTES.portalCliente,
@@ -530,6 +560,9 @@ export function sanitizeReturnTo(
     pathname.startsWith("/dashboard/editorial") ||
     pathname.startsWith("/dashboard/publicacoes") ||
     pathname.startsWith("/dashboard/armazenamento") ||
+    pathname.startsWith("/dashboard/conta") ||
+    pathname.startsWith("/dashboard/empresa") ||
+    pathname.startsWith("/dashboard/altaire") ||
     pathname.startsWith("/dashboard/settings") ||
     pathname.startsWith("/dashboard/configuracoes") ||
     pathname === "/dashboard" ||

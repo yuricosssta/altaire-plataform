@@ -1,9 +1,5 @@
-import { OrganizationPeople } from "@/components/dashboard/OrganizationPeople";
+import { redirect } from "next/navigation";
 
-export default function PeoplePage() {
-  return (
-    <div className="w-full h-full flex flex-col">
-      <OrganizationPeople />
-    </div>
-  );
+export default function LegacyPeopleRedirectPage() {
+  redirect("/dashboard/empresa?tab=membros");
 }

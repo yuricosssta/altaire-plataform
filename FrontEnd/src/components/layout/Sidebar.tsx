@@ -8,16 +8,13 @@ import { useDispatch, useSelector } from "react-redux";
 import { AnimatePresence, motion } from "motion/react";
 import {
   BookOpen,
-  Bot,
   Building2,
   Calendar,
   Check,
   Compass,
   FileText,
   LayoutDashboard,
-  LogOut,
   Plus,
-  ShieldAlert,
   Sparkles,
   Users,
   X,
@@ -35,7 +32,12 @@ import {
 } from "@/lib/redux/slices/companySlice";
 import { AppDispatch, RootState } from "@/lib/redux/store";
 
-import { SIDEBAR_GROUPS, SidebarView, type SidebarSectionGroup } from "./SidebarView";
+import {
+  ALTAIRE_ADMIN_GROUP,
+  SIDEBAR_GROUPS,
+  SidebarView,
+  type SidebarSectionGroup,
+} from "./SidebarView";
 
 export { SIDEBAR_GROUPS, isSidebarItemActive } from "./SidebarView";
 export type { SidebarNavItem, SidebarSectionGroup } from "./SidebarView";
@@ -150,8 +152,17 @@ export function Sidebar({
       ];
     }
 
-    return SIDEBAR_GROUPS;
-  }, [isClientRole, isExternalRole]);
+    const baseGroups =
+      companies.length > 0
+        ? SIDEBAR_GROUPS
+        : SIDEBAR_GROUPS.filter((group) => group.groupId !== "empresa");
+
+    if (isAltaireAdmin) {
+      return [...baseGroups, ALTAIRE_ADMIN_GROUP];
+    }
+
+    return baseGroups;
+  }, [isClientRole, isExternalRole, companies.length, isAltaireAdmin]);
 
   const [isCreateCompanyOpen, setIsCreateCompanyOpen] = useState<boolean>(false);
   const [isHelpModalOpen, setIsHelpModalOpen] = useState<boolean>(false);
@@ -305,9 +316,9 @@ export function Sidebar({
                 </button>
               ) : null}
 
-              {canManageActiveCompany && !isRestrictedRole ? (
+              {currentCompany && canManageActiveCompany && !isRestrictedRole ? (
                 <Link
-                  href="/dashboard/people"
+                  href={WORKSPACE_ROUTES.empresaTab("membros")}
                   onClick={() => {
                     closeAccountMenu();
                     if (mobileMode && onCloseMobile) onCloseMobile();
@@ -318,13 +329,13 @@ export function Sidebar({
                     aria-hidden="true"
                     className="h-3.5 w-3.5 text-la-gold"
                   />
-                  <span>Membros & Funções</span>
+                  <span>Membros e Funções</span>
                 </Link>
               ) : null}
 
-              {!isRestrictedRole ? (
+              {currentCompany && !isRestrictedRole ? (
                 <Link
-                  href={WORKSPACE_ROUTES.configuracoes}
+                  href={WORKSPACE_ROUTES.empresa}
                   onClick={() => {
                     closeAccountMenu();
                     if (mobileMode && onCloseMobile) onCloseMobile();
@@ -338,50 +349,6 @@ export function Sidebar({
                   <span>Configurações da Empresa</span>
                 </Link>
               ) : null}
-
-              {isAltaireAdmin ? (
-                <>
-                  <Link
-                    href="/dashboard/configuracoes/agentes"
-                    onClick={() => {
-                      closeAccountMenu();
-                      if (mobileMode && onCloseMobile) onCloseMobile();
-                    }}
-                    className="flex items-center gap-2.5 rounded-la-md px-2.5 py-2 font-la-sans text-[0.75rem] font-medium text-la-gold-light transition-colors hover:bg-la-gold-faint"
-                  >
-                    <Bot
-                      aria-hidden="true"
-                      className="h-3.5 w-3.5 text-la-gold"
-                    />
-                    <span>Central de Agentes</span>
-                  </Link>
-                  <Link
-                    href="/dashboard/master-admin"
-                    onClick={() => {
-                      closeAccountMenu();
-                      if (mobileMode && onCloseMobile) onCloseMobile();
-                    }}
-                    className="flex items-center gap-2.5 rounded-la-md px-2.5 py-2 font-la-sans text-[0.75rem] font-medium text-la-gold-light transition-colors hover:bg-la-gold-faint"
-                  >
-                    <ShieldAlert
-                      aria-hidden="true"
-                      className="h-3.5 w-3.5 text-la-gold"
-                    />
-                    <span>Painel Master Admin</span>
-                  </Link>
-                </>
-              ) : null}
-            </div>
-
-            <div className="mt-1.5 border-t border-white/10 pt-1.5">
-              <button
-                type="button"
-                onClick={handleLogout}
-                className="flex w-full items-center gap-2.5 rounded-la-md px-2.5 py-2 text-left font-la-sans text-[0.75rem] font-medium text-red-300 transition-colors hover:bg-red-500/10 hover:text-red-200"
-              >
-                <LogOut aria-hidden="true" className="h-3.5 w-3.5" />
-                <span>Encerrar sessão</span>
-              </button>
             </div>
           </motion.div>
         )}
@@ -445,7 +412,7 @@ export function Sidebar({
         />
       ) : null}
 
-      {/* 3. MODAL RÁPIDO DE AJUDA & MÉTODO LEGION ALTAIRE */}
+      {/* 3. MODAL RÁPIDO DE AJUDA E MÉTODO LEGION ALTAIRE */}
       <AnimatePresence>
         {isHelpModalOpen ? (
           <div className="fixed inset-0 z-[150] flex items-center justify-center p-4">
@@ -500,7 +467,7 @@ export function Sidebar({
                   "02. Linha Editorial → Define promessa, ROMA, ICP, pilares e RETINA.",
                   "03. Calendário Editorial → Traduz a estratégia em agenda realista.",
                   "04. Temas → Gera e aloca pautas estratégicas nos slots.",
-                  "05. Roteiros & Ativos → Produz peças prontas para gravação e design.",
+                  "05. Roteiros e Ativos → Produz peças prontas para gravação e design.",
                 ].map((step) => (
                   <div
                     key={step}

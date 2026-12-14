@@ -12,6 +12,7 @@ import {
 } from "@/lib/redux/slices/companySlice";
 import { apiUpdateCompanySettings } from "@/lib/services/companyService";
 import { uploadFileToR2 } from "@/lib/services/storageService";
+import { validateImageUploadFile } from "@/lib/utils/imageUpload";
 
 export function BrandingSettings() {
   const dispatch = useDispatch<AppDispatch>();
@@ -44,10 +45,10 @@ export function BrandingSettings() {
 
   if (!currentCompany) {
     return (
-      <div className="w-full max-w-4xl rounded-md border border-border bg-card p-8 text-center text-foreground">
-        <Building2 className="mx-auto mb-3 h-8 w-8 text-primary" />
-        <h3 className="font-bold">Nenhuma empresa selecionada</h3>
-        <p className="mt-1 text-sm text-muted-foreground">
+      <div className="w-full max-w-4xl rounded-la-xl border border-white/10 bg-black/40 p-8 text-center text-la-text-primary">
+        <Building2 className="mx-auto mb-3 h-8 w-8 text-la-gold" />
+        <h3 className="font-la-sans font-bold">Nenhuma empresa selecionada</h3>
+        <p className="mt-1 font-la-sans text-sm text-la-text-secondary">
           Selecione uma empresa para personalizar sua identidade visual.
         </p>
       </div>
@@ -60,6 +61,13 @@ export function BrandingSettings() {
   ) => {
     const file = event.target.files?.[0];
     if (!file || !companyId || !canManage) return;
+
+    const validationError = validateImageUploadFile(file);
+    if (validationError) {
+      toast.error(validationError);
+      event.target.value = "";
+      return;
+    }
 
     try {
       setIsLoading((prev) => ({ ...prev, [fieldName]: true }));
@@ -81,6 +89,7 @@ export function BrandingSettings() {
       toast.error(error?.message || "Falha ao fazer upload da imagem.");
     } finally {
       setIsLoading((prev) => ({ ...prev, [fieldName]: false }));
+      event.target.value = "";
     }
   };
 
@@ -94,19 +103,38 @@ export function BrandingSettings() {
     const loading = isLoading[fieldName];
 
     return (
-      <div className="flex flex-col gap-3 rounded-md border border-border bg-card p-5 shadow-sm">
-        <div>
-          <h3 className="font-bold text-foreground">{title}</h3>
-          <p className="text-sm text-muted-foreground">{description}</p>
+      <div className="flex flex-col gap-3 rounded-la-lg border border-white/10 bg-black/40 p-5">
+        <div className="flex flex-wrap items-start justify-between gap-3">
+          <div className="min-w-0 flex-1">
+            <h3 className="font-la-sans text-sm font-bold text-la-text-primary">
+              {title}
+            </h3>
+            <p className="mt-0.5 font-la-sans text-xs text-la-text-secondary">
+              {description}
+            </p>
+          </div>
+
+          {currentImage && canManage && !loading ? (
+            <label className="inline-flex min-h-[2.75rem] shrink-0 cursor-pointer items-center gap-1.5 rounded-la-md border border-la-border-gold/55 bg-la-gold-faint px-3.5 font-la-sans text-xs font-semibold text-la-gold-light transition-colors hover:border-la-gold hover:bg-la-gold hover:text-la-text-inverse focus-within:ring-2 focus-within:ring-la-gold">
+              <UploadCloud className="h-3.5 w-3.5" />
+              <span>Trocar Imagem</span>
+              <input
+                type="file"
+                accept="image/png, image/jpeg, image/webp"
+                className="sr-only"
+                onChange={(e) => handleFileUpload(e, fieldName)}
+              />
+            </label>
+          ) : null}
         </div>
 
         <div
-          className={`relative flex w-full flex-col items-center justify-center overflow-hidden rounded-md border-2 border-dashed border-border bg-muted/30 transition-colors hover:bg-muted/50 ${aspectRatio}`}
+          className={`group relative flex w-full flex-col items-center justify-center overflow-hidden rounded-la-md border-2 border-dashed border-white/15 bg-black/35 transition-colors hover:border-la-border-gold/50 ${aspectRatio}`}
         >
           {loading ? (
             <div className="flex flex-col items-center gap-2">
-              <Loader2 className="h-6 w-6 animate-spin text-primary" />
-              <span className="text-xs font-semibold text-muted-foreground">
+              <Loader2 className="h-6 w-6 animate-spin text-la-gold" />
+              <span className="font-la-mono text-xs font-semibold text-la-text-secondary">
                 Enviando...
               </span>
             </div>
@@ -120,13 +148,13 @@ export function BrandingSettings() {
                 unoptimized
               />
               {canManage ? (
-                <div className="absolute inset-0 flex items-center justify-center bg-black/60 opacity-0 transition-opacity hover:opacity-100">
-                  <label className="cursor-pointer rounded-md bg-primary px-4 py-2 text-sm font-bold text-primary-foreground shadow-md">
+                <div className="absolute inset-0 flex items-center justify-center bg-black/65 opacity-0 transition-opacity group-hover:opacity-100 group-focus-within:opacity-100">
+                  <label className="inline-flex min-h-[2.75rem] cursor-pointer items-center rounded-la-md bg-la-gold px-4 py-2 font-la-sans text-xs font-bold text-la-text-inverse shadow-md focus-within:ring-2 focus-within:ring-la-gold-light">
                     Trocar Imagem
                     <input
                       type="file"
                       accept="image/png, image/jpeg, image/webp"
-                      className="hidden"
+                      className="sr-only"
                       onChange={(e) => handleFileUpload(e, fieldName)}
                     />
                   </label>
@@ -134,23 +162,23 @@ export function BrandingSettings() {
               ) : null}
             </>
           ) : canManage ? (
-            <label className="flex h-full w-full cursor-pointer flex-col items-center justify-center p-4 text-center">
-              <UploadCloud className="mb-2 h-8 w-8 text-muted-foreground" />
-              <span className="text-sm font-semibold text-primary">
+            <label className="flex h-full min-h-[5rem] w-full cursor-pointer flex-col items-center justify-center p-4 text-center focus-within:ring-2 focus-within:ring-la-gold">
+              <UploadCloud className="mb-2 h-8 w-8 text-la-text-muted" />
+              <span className="font-la-sans text-xs font-semibold text-la-gold-light">
                 Clique para anexar
               </span>
-              <span className="mt-1 text-xs text-muted-foreground">
-                PNG ou JPG (Máx. 2MB)
+              <span className="mt-1 font-la-mono text-[0.6875rem] text-la-text-muted">
+                PNG, JPG ou WebP (Máx. 2MB)
               </span>
               <input
                 type="file"
                 accept="image/png, image/jpeg, image/webp"
-                className="hidden"
+                className="sr-only"
                 onChange={(e) => handleFileUpload(e, fieldName)}
               />
             </label>
           ) : (
-            <span className="text-xs text-muted-foreground">
+            <span className="font-la-sans text-xs text-la-text-muted">
               Nenhuma imagem configurada.
             </span>
           )}
@@ -160,18 +188,19 @@ export function BrandingSettings() {
   };
 
   return (
-    <div className="flex w-full max-w-4xl flex-col gap-6 pb-12">
-      <div>
-        <h2 className="text-2xl font-bold tracking-tight">
-          Identidade Visual — {currentCompany.name}
+    <div className="flex w-full flex-col gap-6">
+      <div className="border-b border-white/10 pb-4">
+        <h2 className="font-la-sans text-lg font-bold tracking-tight text-la-text-primary">
+          Identidade Visual e Papel Timbrado — {currentCompany.name}
         </h2>
-        <p className="mt-1 text-sm text-muted-foreground">
-          Personalize a logomarca e o papel timbrado desta empresa.
+        <p className="mt-0.5 font-la-sans text-xs text-la-text-secondary">
+          Personalize a logomarca padrão e o papel timbrado utilizado nos
+          relatórios e documentos gerados para esta empresa e suas marcas.
         </p>
       </div>
 
       {successMsg ? (
-        <div className="flex items-center gap-2 rounded-md border border-emerald-500/30 bg-emerald-500/10 p-3 text-sm font-semibold text-emerald-400">
+        <div className="flex items-center gap-2 rounded-la-md border border-emerald-500/35 bg-emerald-500/10 p-3 font-la-sans text-xs font-semibold text-emerald-300">
           <CheckCircle className="h-4 w-4" /> {successMsg}
         </div>
       ) : null}

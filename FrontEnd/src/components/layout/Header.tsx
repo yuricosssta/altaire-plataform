@@ -21,6 +21,7 @@ import {
   Sparkles,
 } from "lucide-react";
 import { clsx } from "clsx";
+import { WORKSPACE_ROUTES } from "@/lib/constants/routes";
 
 export type HeaderProps = {
   readonly onOpenMobileMenu?: () => void;
@@ -70,7 +71,7 @@ const QUICK_CREATE_ACTIONS: readonly QuickCreateAction[] = [
   {
     id: "gerar-temas",
     label: "Gerar Temas Estratégicos",
-    subtitle: "ROMA & Avatar, Dados de Mercado ou Objetivo do Momento",
+    subtitle: "ROMA e Avatar, Dados de Mercado ou Objetivo do Momento",
     href: "/dashboard/editorial?acao=gerar-temas",
     icon: Lightbulb,
     badge: "Função 02",
@@ -117,9 +118,9 @@ function resolveBreadcrumbs(pathname: string): readonly BreadcrumbSegment[] {
     } else if (parts.includes("calendario-editorial")) {
       segments.push({ label: "Calendário Editorial" });
     } else if (parts.includes("temas")) {
-      segments.push({ label: "Temas & Ideias" });
+      segments.push({ label: "Temas e Ideias" });
     } else if (parts.includes("roteiros")) {
-      segments.push({ label: "Roteiros & Ativos" });
+      segments.push({ label: "Roteiros e Ativos" });
     } else {
       segments.push({ label: "Dashboard do Projeto" });
     }
@@ -132,7 +133,7 @@ function resolveBreadcrumbs(pathname: string): readonly BreadcrumbSegment[] {
     pathname.startsWith("/dashboard/biblioteca")
   ) {
     return [
-      { label: "Execução & Biblioteca" },
+      { label: "Execução e Biblioteca" },
       { label: "Biblioteca de Conteúdo" },
     ];
   }
@@ -142,25 +143,43 @@ function resolveBreadcrumbs(pathname: string): readonly BreadcrumbSegment[] {
     pathname.startsWith("/dashboard/assets")
   ) {
     return [
-      { label: "Execução & Biblioteca" },
-      { label: "Assets & Arquivos" },
+      { label: "Execução e Biblioteca" },
+      { label: "Assets e Arquivos" },
     ];
   }
 
-  if (pathname === "/dashboard/configuracoes/agentes") {
+  if (pathname.startsWith("/dashboard/conta")) {
     return [
-      { label: "Configurações", href: "/dashboard/configuracoes" },
-      { label: "Agentes" },
+      { label: "Conta de Usuário" },
+      { label: "Configurações da Conta" },
     ];
   }
 
-  if (
-    pathname.startsWith("/dashboard/configuracoes") ||
-    pathname.startsWith("/dashboard/settings")
-  ) {
+  if (pathname.startsWith("/dashboard/empresa")) {
     return [
-      { label: "Conta" },
-      { label: "Configurações & Permissões" },
+      { label: "Empresa e Marcas" },
+      { label: "Configurações da Empresa" },
+    ];
+  }
+
+  if (pathname.startsWith("/dashboard/altaire/agentes")) {
+    return [
+      { label: "Plataforma Altaire", href: WORKSPACE_ROUTES.altaireAgentes },
+      { label: "Agentes de IA" },
+    ];
+  }
+
+  if (pathname.startsWith("/dashboard/altaire/usuarios")) {
+    return [
+      { label: "Plataforma Altaire", href: WORKSPACE_ROUTES.altaireAgentes },
+      { label: "Usuários e Planos" },
+    ];
+  }
+
+  if (pathname.startsWith("/dashboard/altaire")) {
+    return [
+      { label: "Plataforma Altaire" },
+      { label: "Configurações da Plataforma" },
     ];
   }
 
@@ -187,7 +206,7 @@ export function Header({
       autosaveStatus={autosaveStatus}
       breadcrumbs={resolveBreadcrumbs(pathname)}
       onQuickCreate={(href) => router.push(href)}
-      accountHref="/dashboard/configuracoes"
+      accountHref={WORKSPACE_ROUTES.conta}
     />
   );
 }
@@ -218,7 +237,7 @@ export function HeaderView({
         {userInitial}
       </span>
       <span className="hidden max-w-[9rem] truncate font-la-sans text-[0.8125rem] font-medium text-la-text-primary sm:inline">
-        {workspaceName}
+        {userFullName || workspaceName}
       </span>
     </>
   );
@@ -416,7 +435,7 @@ export function HeaderView({
         {accountHref ? (
           <Link
             href={accountHref}
-            title={`Configurações de ${userFullName}`}
+            title={`Configurações da conta de ${userFullName}`}
             className={clsx(accountClass, "transition-colors hover:border-la-border-gold/60 hover:bg-white/[0.06]")}
           >
             {account}
